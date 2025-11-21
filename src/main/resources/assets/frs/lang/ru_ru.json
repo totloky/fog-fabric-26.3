@@ -1,0 +1,18 @@
+{
+  "frs.text.chat_prefix_whisper": " <шепот>",
+  "frs.text.chat_prefix_quit": " <тихо>",
+  "frs.text.chat_prefix_in_a_low_voice": " <вполголоса>",
+  "frs.text.chat_prefix_loud": " <громко>",
+  "frs.text.chat_prefix_yell": " <очень громко>",
+  "frs.text.chat_prefix_shout": " <громогласно>",
+  "frs.text.chat_prefix_world": " <мир>",
+  "frs.text.chat_prefix_divine_voice": " <божественный глас>",
+
+  "frs.text.chat_stat_check": "совершает проверку ",
+  "frs.text.chat_stat_physique": "удаль ",
+  "frs.text.chat_stat_flair": "чутьё ",
+  "frs.text.chat_stat_agility": "проворство ",
+  "frs.text.chat_stat_constitution": "стать ",
+  "frs.text.chat_stat_mind": "разум ",
+  "frs.text.chat_stat_spirit": "дух "
+}

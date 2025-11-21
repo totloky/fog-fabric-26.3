@@ -1,0 +1,11 @@
+{
+	"required": true,
+	"package": "ru.toxic_dev.mixin.client",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"ChatMessageClientMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

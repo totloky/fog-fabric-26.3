@@ -1,0 +1,18 @@
+{
+  "frs.text.chat_prefix_whisper": " <whisper>",
+  "frs.text.chat_prefix_quit": " <quit>",
+  "frs.text.chat_prefix_in_a_low_voice": " <in a low voice>",
+  "frs.text.chat_prefix_loud": " <loud>",
+  "frs.text.chat_prefix_yell": " <yell>",
+  "frs.text.chat_prefix_shout": " <shout>",
+  "frs.text.chat_prefix_world": " <world>",
+  "frs.text.chat_prefix_divine_voice": " <divine_voice>",
+
+  "frs.text.chat_stat_check": "checks stat ",
+  "frs.text.chat_stat_physique": "physique ",
+  "frs.text.chat_stat_flair": "flair ",
+  "frs.text.chat_stat_agility": "agility ",
+  "frs.text.chat_stat_constitution": "constitution ",
+  "frs.text.chat_stat_mind": "mind ",
+    "frs.text.chat_stat_spirit": "spirit "
+}

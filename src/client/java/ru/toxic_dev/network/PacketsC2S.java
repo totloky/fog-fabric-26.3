@@ -1,0 +1,86 @@
+package ru.toxic_dev.network;
+
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
+import ru.toxic_dev.network.common.payloads.client.*;
+import ru.toxic_dev.network.common.payloads.server.EncounterContentPayloadS2C;
+import ru.toxic_dev.network.common.payloads.server.EncounterEndPayloadS2C;
+import ru.toxic_dev.network.common.payloads.server.EncounterEntityListPayloadS2C;
+import ru.toxic_dev.network.common.payloads.server.EncounterStartPayloadS2C;
+import ru.toxic_dev.ttrpg.Stats;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+import static ru.toxic_dev.FRSClient.CLIENT_CHAT_MANAGER;
+
+
+public class PacketsC2S {
+    public static void sendChatMessageC2S(PlayerEntity player, String content) {
+        ChatMessagePayloadC2S payload = new ChatMessagePayloadC2S(
+                player.getDisplayName().getString(), content,
+                CLIENT_CHAT_MANAGER.getChannelIndex(), CLIENT_CHAT_MANAGER.getVolumeIndex());
+
+        ClientPlayNetworking.send(payload);
+    }
+
+
+    public static void rollStatC2S(Stats stat) {
+        RollStatPayloadC2S payload = new RollStatPayloadC2S(stat);
+        ClientPlayNetworking.send(payload);
+    }
+
+
+    public static void drawUpEncounterListC2S(UUID encounterUUID, int radius) {
+        DrawUpEncounterListPayloadC2S payload = new DrawUpEncounterListPayloadC2S(encounterUUID, radius);
+        ClientPlayNetworking.send(payload);
+    }
+
+    public static void drawUpEntityListC2S(UUID encounterUUID, int radius) {
+        DrawUpEntityListPayloadC2S payload = new DrawUpEntityListPayloadC2S(encounterUUID, radius);
+        ClientPlayNetworking.send(payload);
+    }
+
+
+    public static void addPlayersToEncounter(UUID encounterUUID, List<Entity> entities) {
+        List<Integer> entityIdList = entities.stream()
+                .map(Entity::getId)
+                .collect(Collectors.toList());
+
+        AddEntitiesToEncounterPayloadC2S payload = new AddEntitiesToEncounterPayloadC2S(encounterUUID, entityIdList);
+        ClientPlayNetworking.send(payload);
+    }
+
+
+    public static void createEncounterC2S() {
+        CreateEncounterPayloadC2S payload = new CreateEncounterPayloadC2S();
+        ClientPlayNetworking.send(payload);
+    }
+
+
+    public static void startEncounterC2S(UUID encounterUUID) {
+        StartEncounterPayloadC2S payload = new StartEncounterPayloadC2S(encounterUUID);
+        ClientPlayNetworking.send(payload);
+    }
+
+
+    public static void nextTurnEncounterC2S(UUID encounterUUID) {
+        NextTurnEncounterPayloadC2S payload = new NextTurnEncounterPayloadC2S(encounterUUID);
+        ClientPlayNetworking.send(payload);
+    }
+
+
+    public static void endEncounterC2S(UUID encounterUUID) {
+        EndEncounterPayloadC2S payload = new EndEncounterPayloadC2S(encounterUUID);
+        ClientPlayNetworking.send(payload);
+    }
+
+    public static void registerPayloadsC() {
+        PayloadTypeRegistry.playS2C().register(EncounterContentPayloadS2C.ID, EncounterContentPayloadS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(EncounterEndPayloadS2C.ID, EncounterEndPayloadS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(EncounterEntityListPayloadS2C.ID, EncounterEntityListPayloadS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(EncounterStartPayloadS2C.ID, EncounterStartPayloadS2C.CODEC);
+    }
+}
