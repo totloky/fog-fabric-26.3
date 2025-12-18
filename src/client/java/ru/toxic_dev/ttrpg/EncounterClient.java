@@ -4,19 +4,20 @@ import net.minecraft.entity.Entity;
 import ru.toxic_dev.network.PacketsC2S;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 import static ru.toxic_dev.FRSClient.CLIENT_ENCOUNTERS;
 
 public class EncounterClient {
-    public ArrayDeque<Entity> encounterEntities;
+    public ArrayList<Entity> encounterEntities;
     public UUID encounterUUID;
     public boolean isPlayerGM;
     public boolean inProgress;
 
     public EncounterClient(List<Entity> encounterEntities, boolean isPlayerGM, UUID encounterUUID) {
-        this.encounterEntities = new ArrayDeque<>(encounterEntities);
+        this.encounterEntities = new ArrayList<>(encounterEntities);
         this.isPlayerGM = isPlayerGM;
         this.encounterUUID = encounterUUID;
         this.inProgress = false;

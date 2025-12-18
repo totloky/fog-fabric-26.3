@@ -9,6 +9,8 @@ public class NetworkConstants {
     public static final Identifier STATS_ID = Identifier.of(MOD_ID.toLowerCase(), "stats");
     public static final Identifier ROLL_STAT = Identifier.of(MOD_ID.toLowerCase(), "roll_stat");
 
+    //TTRPG ZONE
+    public static final Identifier PLAYER_S2C_FRS_ATTRIBUTES_CONTAINER = Identifier.of(MOD_ID.toLowerCase(), "player_s2c_frs_attributes_container");
 
     //ENCOUNTER S2C ZONE
     public static final Identifier ENCOUNTER_S2C_CONTENT = Identifier.of(MOD_ID.toLowerCase(), "encounter_s2c_content");
@@ -26,4 +28,7 @@ public class NetworkConstants {
     public static final Identifier ENCOUNTER_C2S_START = Identifier.of(MOD_ID.toLowerCase(), "encounter_c2s_start");
     public static final Identifier ENCOUNTER_C2S_NEXT_TURN = Identifier.of(MOD_ID.toLowerCase(), "encounter_c2s_next_turn");
     public static final Identifier ENCOUNTER_C2S_END = Identifier.of(MOD_ID.toLowerCase(), "encounter_c2s_end");
+    public static final Identifier ENCOUNTER_C2S_PROMOTE_ENTITY = Identifier.of(MOD_ID.toLowerCase(), "encounter_c2s_promote_entity");
+    public static final Identifier ENCOUNTER_C2S_DEMOTE_ENTITY = Identifier.of(MOD_ID.toLowerCase(), "encounter_c2s_demote_entity");
+    public static final Identifier ENCOUNTER_C2S_REMOVE_ENTITIES = Identifier.of(MOD_ID.toLowerCase(), "encounter_c2s_remove_entities");
 }

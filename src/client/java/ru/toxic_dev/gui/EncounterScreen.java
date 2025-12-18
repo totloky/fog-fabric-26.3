@@ -11,7 +11,6 @@ import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.entity.Entity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
-import ru.toxic_dev.FRSClient;
 import ru.toxic_dev.gui.enums.ButtonIcons;
 import ru.toxic_dev.gui.enums.ButtonSizes;
 import ru.toxic_dev.gui.utils.FrsButtonWidget;
@@ -22,6 +21,7 @@ import ru.toxic_dev.network.PacketsC2S;
 import ru.toxic_dev.ttrpg.EncounterClient;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 @Environment(EnvType.CLIENT)
@@ -39,8 +39,12 @@ public class EncounterScreen extends Screen {
     private FrsButtonWidget buttonRoll;
     private FrsButtonWidget buttonRefill;
     private FrsButtonWidget buttonEndTurn;
+    private FrsButtonWidget buttonQueueForward;
+    private FrsButtonWidget buttonQueueBackward;
+    private FrsButtonWidget buttonRemove;
     private FrsScrollableWidget scrollableWidget;
     private List<FrsScrollableButtonWidget> scrollableButtons = new ArrayList<>();
+    private HashMap<ButtonWidget, Entity> selectedEntities = new HashMap<>();
 
 
     public EncounterScreen(EncounterClient encounterClient) {
@@ -52,22 +56,18 @@ public class EncounterScreen extends Screen {
     @Override
     protected void init() {
         buttonStart = ButtonWidget.builder(Text.literal(""), button -> {
-
-                    System.out.println("START");
                     PacketsC2S.startEncounterC2S(encounterClient.getEncounterUUID());
                     remove(buttonStart);
                     remove(buttonRefill);
                     remove(buttonRoll);
                     addSelectableChild(buttonStop);
                     addSelectableChild(buttonEndTurn);
-
                 })
                 .dimensions(width/2 + 54, height/2 + 51, 64, 32)
                 .build();
 
         buttonStop = ButtonWidget.builder(Text.literal(""), button -> {
                     if (encounterClient != null) {
-                        System.out.println("STOP");
                         PacketsC2S.endEncounterC2S(this.encounterClient.getEncounterUUID());
                         this.close();
                     }
@@ -106,7 +106,6 @@ public class EncounterScreen extends Screen {
                 Text.literal(""),
                 button -> {
                     PacketsC2S.drawUpEncounterListC2S(encounterClient.getEncounterUUID(), 25);
-                    System.out.println("FILL");
                 }
         );
 
@@ -119,7 +118,39 @@ public class EncounterScreen extends Screen {
                 Text.literal(""),
                 button -> {
                     PacketsC2S.nextTurnEncounterC2S(encounterClient.getEncounterUUID());
-                    System.out.println("TURN");
+                }
+        );
+
+        buttonRemove = new FrsButtonWidget(
+                width/2 - 144,
+                height/2 - 88,
+                24,
+                24,
+                Text.literal(""),
+                button -> {
+                    PacketsC2S.removePlayersFromEncounter(encounterClient.getEncounterUUID(), selectedEntities.values().stream().toList());
+                }
+        );
+
+        buttonQueueForward = new FrsButtonWidget(
+                width/2 - 144,
+                height/2 - 63,
+                24,
+                24,
+                Text.literal(""),
+                button -> {
+                    System.out.println("PROMOTE");
+                }
+        );
+
+        buttonQueueBackward = new FrsButtonWidget(
+                width/2 - 144,
+                height/2 - 38,
+                24,
+                24,
+                Text.literal(""),
+                button -> {
+                    System.out.println("DEMOTE");
                 }
         );
 
@@ -161,6 +192,7 @@ public class EncounterScreen extends Screen {
 
         addSelectableChild(buttonClose);
         addSelectableChild(buttonBack);
+
         if (isPlayerGM) {
             if (encounterClient.isInProgress()) {
                 addSelectableChild(buttonEndTurn);
@@ -184,23 +216,40 @@ public class EncounterScreen extends Screen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
-    private void addButtonsToScrollWidget() {
+    public void addButtonsToScrollWidget() {
+        encounterEntities = encounterClient.getEntities();
+
         scrollableWidget.clearButtons();
         scrollableButtons.clear();
+        selectedEntities.clear();
+
 
         if (encounterEntities != null) {
             for (int i = 0; i < encounterEntities.size(); i++) {
-                final int entityIndex = i;
+                int entityIndex = i;
 
                 Entity entity = encounterEntities.get(entityIndex);
-
-
                 FrsScrollableButtonWidget entityButton = FrsScrollableButtonWidget.builder(Text.literal(entity.getDisplayName().getString()), button -> {
-                            System.out.println("Clicked on entity: " + entity.getDisplayName().getString());
+                            if (!selectedEntities.containsKey(button)) {
+                                selectedEntities.put(button, entity);
+                            } else {
+                                selectedEntities.remove(button);
+                            }
+
+                            remove(buttonRemove);
+                            remove(buttonQueueForward);
+                            remove(buttonQueueBackward);
+                            if (!selectedEntities.isEmpty()) {
+                                addSelectableChild(buttonRemove);
+                                if (selectedEntities.size() == 1) {
+                                    addSelectableChild(buttonQueueForward);
+                                    addSelectableChild(buttonQueueBackward);
+                                }
+                            }
                         })
                         .dimensions(scrollableWidget.getX() + 1, scrollableWidget.getY() + 1 + i * 26, 217, 24)
                         .texture(BACKGROUND)
-                        .availableStatus(true, false)
+                        .availableStatus(true, true)
                         .canvas(512, 256)
                         .textureSize(217, 24)
                         .texturePosition(273, 42, 273, 120, 273, 94)
@@ -233,21 +282,21 @@ public class EncounterScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        if (!FRSClient.CLIENT_ENCOUNTERS.isEmpty()) {
-            List<Entity> previousEntities = encounterEntities;
-            encounterEntities = encounterClient.getEntities();
-
-            if (encounterEntities != previousEntities && scrollableWidget != null) {
-                addButtonsToScrollWidget();
-            }
-        }
-
         drawBackground(context);
         super.render(context, mouseX, mouseY, delta);
         this.scrollableWidget.drawScrollbar(context);
 
         drawCloseButton(context, buttonClose, mouseX, mouseY);
         drawBackButton(context, buttonBack, mouseX, mouseY);
+
+        if (!selectedEntities.isEmpty()) {
+            drawRemoveButton(context, buttonRemove, mouseX, mouseY);
+            if (selectedEntities.size() == 1) {
+                drawQueueForwardButton(context, buttonQueueForward, mouseX, mouseY);
+                drawQueueBackwardButton(context, buttonQueueBackward, mouseX, mouseY);
+            }
+        }
+
         if (isPlayerGM) {
             if (encounterClient.isInProgress()) {
                 drawStopButton(context, buttonStop, mouseX, mouseY);
@@ -317,8 +366,15 @@ public class EncounterScreen extends Screen {
         GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonIcons.BACK_ARROW, ButtonSizes.TINY, widget.isMouseOver(mouseX, mouseY), false);
     }
 
+    private void drawQueueForwardButton(DrawContext context, ButtonWidget widget, int mouseX, int mouseY) {
+        GuiUtils.drawSimpleButton(context, widget.getX(), widget.getY(), 171, 135, widget.getWidth(), widget.getHeight(), false);
+    }
 
-    public void setEncounterClient (EncounterClient encounterClient) {
-        this.encounterClient = encounterClient;
+    private void drawQueueBackwardButton(DrawContext context, ButtonWidget widget, int mouseX, int mouseY) {
+        GuiUtils.drawSimpleButton(context, widget.getX(), widget.getY(), 195, 135, widget.getWidth(), widget.getHeight(), false);
+    }
+
+    private void drawRemoveButton(DrawContext context, ButtonWidget widget, int mouseX, int mouseY) {
+        GuiUtils.drawSimpleButton(context, widget.getX(), widget.getY(), 219, 111, widget.getWidth(), widget.getHeight(), false);
     }
 }

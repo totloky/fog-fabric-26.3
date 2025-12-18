@@ -5,10 +5,9 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.Entity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import ru.toxic_dev.network.common.payloads.client.*;
-import ru.toxic_dev.network.common.payloads.server.EncounterContentPayloadS2C;
-import ru.toxic_dev.network.common.payloads.server.EncounterEndPayloadS2C;
-import ru.toxic_dev.network.common.payloads.server.EncounterStartPayloadS2C;
-import ru.toxic_dev.network.common.payloads.server.EncounterEntityListPayloadS2C;
+import ru.toxic_dev.network.common.payloads.server.*;
+import ru.toxic_dev.ttrpg.EncounterServer;
+import ru.toxic_dev.ttrpg.FrsAttributesContainer;
 
 import java.util.List;
 import java.util.UUID;
@@ -16,17 +15,6 @@ import java.util.stream.Collectors;
 
 
 public class PacketsS2C {
-
-/*
-       //1.20.1
-       public static void sendTurnPacketS2C(List<Entity> entitiesList, List<ServerPlayerEntity> recipientsList, UUID encounterUUID) {
-        PacketByteBuf buffer = PacketByteBufs.create();
-        buffer.writeUuid(encounterUUID);
-
-        for (ServerPlayerEntity p: recipientsList) {
-            ServerPlayNetworking.send(p, NetworkConstants.ENCOUNTER_S2C_NEXT_TURN, buffer);
-        }
-    }*/
 
 
     public static void sendEncounterStart(List<ServerPlayerEntity> playersList, UUID encounterUUID) {
@@ -80,6 +68,31 @@ public class PacketsS2C {
         }
     }
 
+
+    public static void sendEncounterContent(EncounterServer encounterServer, List<ServerPlayerEntity> recipients) {
+        List<Integer> entityIdList = encounterServer.getEntities().stream()
+                .map(Entity::getId)
+                .collect(Collectors.toList());
+
+        List<Integer> gmIdList = encounterServer.getGmList().stream()
+                .map(Entity::getId)
+                .collect(Collectors.toList());
+
+        EncounterContentPayloadS2C payload = new EncounterContentPayloadS2C(encounterServer.getEncounterUUID(), gmIdList, entityIdList);
+
+        for (Entity entity : recipients) {
+            if (entity instanceof ServerPlayerEntity player) {
+                ServerPlayNetworking.send(player, payload);
+            }
+        }
+    }
+
+
+    public static void sendPlayerContainer(FrsAttributesContainer container, ServerPlayerEntity player) {
+        PlayerFRSAttributesPayloadS2C payload = new PlayerFRSAttributesPayloadS2C(container);
+        ServerPlayNetworking.send(player, payload);
+    }
+
     public static void registerPayloadsS() {
         PayloadTypeRegistry.playC2S().register(AddEntitiesToEncounterPayloadC2S.ID, AddEntitiesToEncounterPayloadC2S.CODEC);
         PayloadTypeRegistry.playC2S().register(ChatMessagePayloadC2S.ID, ChatMessagePayloadC2S.CODEC);
@@ -90,5 +103,8 @@ public class PacketsS2C {
         PayloadTypeRegistry.playC2S().register(NextTurnEncounterPayloadC2S.ID, NextTurnEncounterPayloadC2S.CODEC);
         PayloadTypeRegistry.playC2S().register(RollStatPayloadC2S.ID, RollStatPayloadC2S.CODEC);
         PayloadTypeRegistry.playC2S().register(StartEncounterPayloadC2S.ID, StartEncounterPayloadC2S.CODEC);
+        PayloadTypeRegistry.playC2S().register(QueueForwardEncounterEntityPayloadC2S.ID, QueueForwardEncounterEntityPayloadC2S.CODEC);
+        PayloadTypeRegistry.playC2S().register(QueueBackwardEncounterEntityPayloadC2S.ID, QueueBackwardEncounterEntityPayloadC2S.CODEC);
+        PayloadTypeRegistry.playC2S().register(RemoveEncounterEntitiesPayloadC2S.ID, RemoveEncounterEntitiesPayloadC2S.CODEC);
     }
 }

@@ -1,18 +1,15 @@
 package ru.toxic_dev.network;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.entity.Entity;
 import ru.toxic_dev.FRSClient;
 import ru.toxic_dev.gui.EncounterScreen;
 import ru.toxic_dev.gui.EncountersListScreen;
 import ru.toxic_dev.gui.PlayerPickUpScreen;
-import ru.toxic_dev.network.common.payloads.client.ChatMessagePayloadC2S;
-import ru.toxic_dev.network.common.payloads.server.EncounterContentPayloadS2C;
-import ru.toxic_dev.network.common.payloads.server.EncounterEndPayloadS2C;
-import ru.toxic_dev.network.common.payloads.server.EncounterEntityListPayloadS2C;
-import ru.toxic_dev.network.common.payloads.server.EncounterStartPayloadS2C;
+import ru.toxic_dev.network.common.payloads.server.*;
 import ru.toxic_dev.ttrpg.EncounterClient;
+import ru.toxic_dev.ttrpg.FrsAttributesContainer;
+import ru.toxic_dev.ttrpg.PlayerFrsAttributesAccessor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +26,7 @@ public class ClientPacketHandler {
                     List<Integer> gmIDs = payload.gmIdList();
 
                     List<Integer> entityIDs = payload.entityIdList();
+
                     for (int id: entityIDs) {
                         entityList.add(context.client().world.getEntityById(id));
                     }
@@ -40,9 +38,18 @@ public class ClientPacketHandler {
                         if (context.client().currentScreen instanceof EncountersListScreen) {
                             ((EncountersListScreen) context.client().currentScreen).addButtonsToScrollWidget();
                         }
-
                     } else {
+                        if (!entityIDs.contains(context.client().player.getId()) && !gmIDs.contains(context.client().player.getId())) {
+                            FRSClient.CLIENT_ENCOUNTERS.get(encounterUUID).endEncounter();
+                            if (context.client().currentScreen instanceof EncounterScreen) {
+                                ((EncounterScreen) context.client().currentScreen).close();
+                                return;
+                            }
+                        }
                         FRSClient.CLIENT_ENCOUNTERS.get(encounterUUID).refillEncounterEntities(entityList);
+                        if (context.client().currentScreen instanceof EncounterScreen) {
+                            ((EncounterScreen) context.client().currentScreen).addButtonsToScrollWidget();
+                        }
                     }
                 }));
 
@@ -66,6 +73,9 @@ public class ClientPacketHandler {
         ClientPlayNetworking.registerGlobalReceiver(EncounterStartPayloadS2C.ID,
                 (payload, context) -> context.client().execute(() -> {
                     FRSClient.CLIENT_ENCOUNTERS.get(payload.encounterUUID()).setInProgress(true);
+                    FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(context.player());
+                    attributesContainer.setEncounterActive(true);
+                    PlayerFrsAttributesAccessor.setAttributes(context.player(), attributesContainer);
                 }));
 
 
@@ -76,11 +86,19 @@ public class ClientPacketHandler {
                     context.client().currentScreen.close();
                 }
 
-                FRSClient.CLIENT_ENCOUNTERS.get(payload.encounterUUID()).endEncounter();
+                FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(context.player());
+                attributesContainer.setEncounterActive(false);
+                PlayerFrsAttributesAccessor.setAttributes(context.player(), attributesContainer);
 
+                FRSClient.CLIENT_ENCOUNTERS.get(payload.encounterUUID()).endEncounter();
                 if (context.client().currentScreen instanceof EncountersListScreen) {
                     ((EncountersListScreen) context.client().currentScreen).addButtonsToScrollWidget();
                 }
             }));
+
+        ClientPlayNetworking.registerGlobalReceiver(PlayerFRSAttributesPayloadS2C.ID,
+                (payload, context) -> context.client().execute(() -> {
+                    PlayerFrsAttributesAccessor.setAttributes(context.player(), payload.container());
+                }));
     }
 }

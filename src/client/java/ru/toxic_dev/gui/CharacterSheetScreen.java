@@ -7,7 +7,6 @@ import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.*;
 import net.minecraft.client.gui.widget.*;
-import net.minecraft.component.ComponentType;
 import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.player.PlayerEntity;
@@ -16,9 +15,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import ru.toxic_dev.gui.utils.FrsButtonWidget;
 import ru.toxic_dev.network.PacketsC2S;
-import ru.toxic_dev.ttrpg.FRSAttributes;
-import ru.toxic_dev.ttrpg.FRSComponents;
-import ru.toxic_dev.ttrpg.Stats;
+import ru.toxic_dev.ttrpg.*;
 
 
 @Environment(EnvType.CLIENT)
@@ -42,11 +39,11 @@ public class CharacterSheetScreen extends Screen {
     private StatsButtonSelector statsButtonSelector = new StatsButtonSelector();
     private final int numberWidth = 11;
     private final int numberHeight = 17;
+    private FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(player);
 
 
     @Override
     protected void init() {
-
         buttonDice = new FrsButtonWidget(
                 width/2 + 17,
                 height/2 - 19,
@@ -127,17 +124,17 @@ public class CharacterSheetScreen extends Screen {
         drawButtonOutlineIfHovered(context, buttonMind, mouseX, mouseY);
         drawButtonOutlineIfHovered(context, buttonSpirit, mouseX, mouseY);
 
-        //drawStatValue(EntityAttributes.MAX_HEALTH.value(), EntityAttributes.MAX_HEALTH.value(), width/2 - 58, height/2 - 110, context);
-        //drawStatValue(FRSAttributes.CURRENT_WEIGHT, FRSAttributes.MAX_WEIGHT, width/2 + 25, height/2 - 110, context);
-        //drawStatValue(FRSAttributes.CURRENT_MANA, FRSAttributes.MAX_MANA, width/2 -58, height/2 - 76, context);
-        drawStatValue(FRSComponents.PHYSIQUE, height/2 - 34, context);
-        drawStatValue(FRSComponents.FLAIR, height/2 - 8, context);
-        drawStatValue(FRSComponents.AGILITY, height/2 + 18, context);
-        drawStatValue(FRSComponents.CONSTITUTION, height/2 + 44, context);
-        drawStatValue(FRSComponents.MIND, height/2 + 70, context);
-        drawStatValue(FRSComponents.SPIRIT, height/2 + 96, context);
+        drawStatValue(Stats.HEALTH, Stats.MAX_HEALTH, width/2 - 58, height/2 - 110, context);
+        drawStatValue(Stats.WEIGHT, Stats.MAX_WEIGHT, width/2 + 25, height/2 - 110, context);
+        drawStatValue(Stats.MANA, Stats.MAX_MANA, width/2 -58, height/2 - 76, context);
+        drawStatValue(attributesContainer.getPhysique(), height/2 - 34, context);
+        drawStatValue(attributesContainer.getFlair(), height/2 - 8, context);
+        drawStatValue(attributesContainer.getAgility(), height/2 + 18, context);
+        drawStatValue(attributesContainer.getConstitution(), height/2 + 44, context);
+        drawStatValue(attributesContainer.getMind(), height/2 + 70, context);
+        drawStatValue(attributesContainer.getSpirit(), height/2 + 96, context);
 
-        //drawActionPoints(context);
+        drawActionPoints(context);
     }
 
 
@@ -182,21 +179,19 @@ public class CharacterSheetScreen extends Screen {
         context.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND, widget.getX(), widget.getY(), 349, 0, widget.getWidth(), widget.getHeight(), 512, 256);
     }
 
-    private void drawStatValue(EntityAttribute currentAttribute, EntityAttribute maxAttribute, int numberX, int numberY, DrawContext context) { // Stats currentStat
+    private void drawStatValue(Stats currentAttribute, Stats maxAttribute, int numberX, int numberY, DrawContext context) { // Stats currentStat
         char[] statValueChar;
         int tempNumberX = numberX;
 
-        if (maxAttribute == EntityAttributes.MAX_HEALTH) {
-            statValueChar = String.valueOf((int) player.getHealth()).toCharArray();
-        } else {
-            statValueChar = String.valueOf((int) player.getAttributeValue(RegistryEntry.of(currentAttribute))).toCharArray();
-        }
+
+        statValueChar = String.valueOf(attributesContainer.getStatValue(currentAttribute)).toCharArray();
+
         for (int i = statValueChar.length-1; i >= 0; i--) {
             int[] numberPositionCoordinates = selectDigit(Integer.parseInt(String.valueOf(statValueChar[i])), numberY);
             context.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND, tempNumberX, numberY, numberPositionCoordinates[0], numberPositionCoordinates[1], numberWidth, numberHeight, 512, 256);
             tempNumberX -= 11;
         }
-        statValueChar = String.valueOf((int) player.getAttributeValue(RegistryEntry.of(maxAttribute))).toCharArray();
+        statValueChar = String.valueOf(attributesContainer.getStatValue(maxAttribute)).toCharArray();
         tempNumberX = numberX + 22;
         for (char c : statValueChar) {
             int[] numberPositionCoordinates = selectDigit(Integer.parseInt(String.valueOf(c)), numberY);
@@ -205,8 +200,8 @@ public class CharacterSheetScreen extends Screen {
         }
     }
 
-    private void drawStatValue(ComponentType<Integer> componentType, int numberY, DrawContext context) {
-        char[] statValueChar = String.valueOf((int) player.get(componentType)).toCharArray();
+    private void drawStatValue(int statValue, int numberY, DrawContext context) {
+        char[] statValueChar = String.valueOf(statValue).toCharArray();
         int numberX = statValueChar.length == 1 ? width/2 - 75 : width/2 - 81;
         for (char c : statValueChar) {
             int[] numberPositionCoordinates = selectDigit(Integer.parseInt(String.valueOf(c)), numberY);
@@ -216,10 +211,10 @@ public class CharacterSheetScreen extends Screen {
     }
 
     private void drawActionPoints(DrawContext context) {
-        if ((int) player.getAttributeValue(RegistryEntry.of(FRSAttributes.ACTION_PRIMARY)) > 0) {
+        if (attributesContainer.getPrimaryActions() > 0) {
             context.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND, width/2 + 31, height/2 - 77, 352, 27, 21, 20, 512, 256);
         }
-        if ((int) player.getAttributeValue(RegistryEntry.of(FRSAttributes.ACTION_SECONDARY)) > 0) {
+        if (attributesContainer.getSecondaryActions() > 0) {
             context.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND, width/2 + 37, height/2 - 65, 375, 39, 9, 8, 512, 256);
         }
     }

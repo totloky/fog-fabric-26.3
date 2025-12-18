@@ -5,6 +5,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.MutableText;
 import net.minecraft.util.Formatting;
 import net.minecraft.text.Text;
@@ -16,7 +17,6 @@ import ru.toxic_dev.chat.enums.ChatChannels;
 import ru.toxic_dev.chat.enums.ChatVolume;
 import ru.toxic_dev.network.common.payloads.client.*;
 import ru.toxic_dev.ttrpg.EncounterServer;
-import ru.toxic_dev.ttrpg.FRSAttributes;
 import ru.toxic_dev.ttrpg.Stats;
 import ru.toxic_dev.utils.EncounterUtil;
 import ru.toxic_dev.utils.RollingUtil;
@@ -44,17 +44,7 @@ public class ServerPacketHandler {
                 (payload, context) -> {
                     Stats stat = payload.stat();
 
-                    RegistryEntry<EntityAttribute> attribute = switch (stat) {
-                        case PHYSIQUE -> Registries.ATTRIBUTE.getEntry(FRSAttributes.PHYSIQUE);
-                        case FLAIR -> Registries.ATTRIBUTE.getEntry(FRSAttributes.FLAIR);
-                        case AGILITY -> Registries.ATTRIBUTE.getEntry(FRSAttributes.AGILITY);
-                        case CONSTITUTION -> Registries.ATTRIBUTE.getEntry(FRSAttributes.CONSTITUTION);
-                        case MIND -> Registries.ATTRIBUTE.getEntry(FRSAttributes.MIND);
-                        case SPIRIT -> Registries.ATTRIBUTE.getEntry(FRSAttributes.SPIRIT);
-                        default -> throw new IllegalStateException("Unexpected stat value: " + stat);
-                    };
-
-                    MutableText diceResult = RollingUtil.rollStat(attribute, context.player());
+                    MutableText diceResult = RollingUtil.rollStat(stat, context.player());
                     MutableText rolledStat = Text.translatable("frs.text.chat_stat_" + stat.getDataBaseColumn());
                     MutableText message = Text.literal("");
                     message.append(Text.translatable("frs.text.chat_stat_check").formatted(Formatting.GOLD))
@@ -119,6 +109,7 @@ public class ServerPacketHandler {
                     }
 
                     encounterServer.addEntities(entities);
+                    PacketsS2C.sendEncounterContent(encounterServer.getEntities(), encounterServer.getGmList(), encounterServer.getEncounterUUID());
                 });
 
 
@@ -135,13 +126,43 @@ public class ServerPacketHandler {
                 });
 
 
+        ServerPlayNetworking.registerGlobalReceiver(QueueForwardEncounterEntityPayloadC2S.ID,
+                (payload, context) -> {
+                    UUID uuid = payload.encounterUUID();
+                    FRS.ENCOUNTER_STORAGE.get(uuid).nextTurn();
+                });
+
+
+        ServerPlayNetworking.registerGlobalReceiver(QueueBackwardEncounterEntityPayloadC2S.ID,
+                (payload, context) -> {
+                    UUID uuid = payload.encounterUUID();
+                    //FRS.ENCOUNTER_STORAGE.get(uuid).removeEntities(payload.);
+                });
+
+
+        ServerPlayNetworking.registerGlobalReceiver(RemoveEncounterEntitiesPayloadC2S.ID,
+                (payload, context) -> {
+                    UUID uuid = payload.encounterUUID();
+                    EncounterServer encounterServer = FRS.ENCOUNTER_STORAGE.get(uuid);
+                    List<ServerPlayerEntity> recipients = encounterServer.formRecipientsList();
+                    List<Integer> entitiesIds = payload.entityIdList();
+
+                    ArrayList<Entity> entities = new ArrayList<>();
+                    for (int entitiesID: entitiesIds) {
+                        entities.add(context.player().getWorld().getEntityById(entitiesID));
+                    }
+
+                    encounterServer.removeEntities(entities);
+                    PacketsS2C.sendEncounterContent(encounterServer, recipients);
+                });
+
+
         ServerPlayNetworking.registerGlobalReceiver(StartEncounterPayloadC2S.ID,
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
                     EncounterServer encounterServer = FRS.ENCOUNTER_STORAGE.get(uuid);
                     encounterServer.startEncounter();
-                    //encounterServer.setInProgress(true);
-                    //PacketsS2C.sendEncounterStart(encounterServer.getEncounterPlayers(), uuid);
+                    PacketsS2C.sendEncounterStart(encounterServer.formRecipientsList(), uuid);
                 });
 
 
@@ -155,7 +176,9 @@ public class ServerPacketHandler {
         ServerPlayNetworking.registerGlobalReceiver(EndEncounterPayloadC2S.ID,
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
-                    FRS.ENCOUNTER_STORAGE.get(uuid).endEncounter();
+                    EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
+                    encounter.endEncounter();
+                    PacketsS2C.sendEncounterEnd(encounter.formRecipientsList(), encounter.getEncounterUUID());
                 });
     }
 

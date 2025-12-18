@@ -1,9 +1,5 @@
 package ru.toxic_dev.gui.utils;
 
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.DepthTestFunction;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.util.Identifier;
@@ -61,5 +57,9 @@ public class GuiUtils {
 
     public static int calcMargin(int containerSize, int elementSize) {
         return (containerSize - elementSize)/2;
+    }
+
+    public static void drawSimpleButton(DrawContext context, int x, int y, int u, int v, int buttonWidth, int buttonHeight, boolean isPressed) {
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, ASSETS, x, y, u, v, buttonWidth, buttonHeight, 512, 256);
     }
 }

@@ -4,22 +4,19 @@ import net.minecraft.entity.Entity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import ru.toxic_dev.network.common.PacketsS2C;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 import static ru.toxic_dev.FRS.ENCOUNTER_STORAGE;
 
-public class EncounterServer {
+public class EncounterServer implements Encounter {
     public boolean inProgress = false;
-    public ArrayDeque<Entity> encounterEntities;
+    public ArrayList<Entity> encounterEntities;
     public List<ServerPlayerEntity> encounterPlayers;
     public UUID encounterUUID;
     public List<ServerPlayerEntity> gmList;
 
     public EncounterServer(List<Entity> encounterEntities, ArrayList<ServerPlayerEntity> gmList) {
-        this.encounterEntities = new ArrayDeque<>(encounterEntities);
+        this.encounterEntities = new ArrayList<>(encounterEntities);
         this.encounterPlayers = encounterEntities.stream()
                 .filter(e -> e instanceof ServerPlayerEntity)
                 .map(e -> (ServerPlayerEntity) e)
@@ -28,7 +25,7 @@ public class EncounterServer {
     }
 
     public EncounterServer(ServerPlayerEntity gm) {
-        this.encounterEntities = new ArrayDeque<>();
+        this.encounterEntities = new ArrayList<>();
         this.gmList = new ArrayList<>();
         this.gmList.add(gm);
     }
@@ -41,24 +38,67 @@ public class EncounterServer {
 
     public void startEncounter() {
         this.inProgress = true;
-        PacketsS2C.sendEncounterStart(formRecipientsList(), this.getEncounterUUID());
+        for (ServerPlayerEntity player: formRecipientsList()) {
+            FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(player);
+            attributesContainer.setEncounterActive(true);
+            PlayerFrsAttributesAccessor.setAttributes(player, attributesContainer);
+        }
     }
 
     public void addEntities(List<Entity> entities) {
         this.encounterEntities.addAll(entities);
-        PacketsS2C.sendEncounterContent(this.getEntities(), this.getGmList(), this.getEncounterUUID());
-
+        this.encounterPlayers = encounterEntities.stream()
+                .filter(e -> e instanceof ServerPlayerEntity)
+                .map(e -> (ServerPlayerEntity) e)
+                .toList();
     }
 
+    public void removeEntities(List<Entity> entities) {
+        this.encounterEntities.removeAll(entities);
+        this.encounterPlayers = encounterEntities.stream()
+                .filter(e -> e instanceof ServerPlayerEntity)
+                .map(e -> (ServerPlayerEntity) e)
+                .toList();
+    }
+
+    @Override
+    public void queueForward(Entity entity) {
+        int entityIndex = encounterEntities.indexOf(entity);
+        swapElements(entityIndex, entityIndex+1);
+    }
+
+
+    @Override
+    public void queueBackward(Entity entity) {
+        int entityIndex = encounterEntities.indexOf(entity);
+        swapElements(entityIndex, entityIndex-1);
+    }
+
+
+    public void swapElements(int index1, int index2) {
+        if (index1 < 0 || index2 < 0 || index1 >= encounterEntities.size() || index2 >= encounterEntities.size()) {
+            throw new IndexOutOfBoundsException();
+        }
+
+        Entity temp = encounterEntities.get(index1);
+        encounterEntities.set(index1, encounterEntities.get(index2));
+        encounterEntities.set(index2, temp);
+    }
+
+
     public void endEncounter() {
-        PacketsS2C.sendEncounterEnd(formRecipientsList(), this.getEncounterUUID());
+        for (ServerPlayerEntity player: encounterPlayers) {
+            FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(player);
+            attributesContainer.setEncounterActive(false);
+            PlayerFrsAttributesAccessor.setAttributes(player, attributesContainer);
+        }
         ENCOUNTER_STORAGE.remove(this);
     }
 
     public void action() {
     }
 
-    private List<ServerPlayerEntity> formRecipientsList() {
+    public List<ServerPlayerEntity> formRecipientsList() {
         List<ServerPlayerEntity> recipientsList = new ArrayList<>();
         if (encounterPlayers != null) {
             recipientsList.addAll(encounterPlayers);

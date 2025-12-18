@@ -1,15 +1,12 @@
 package ru.toxic_dev.events_sub;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.minecraft.entity.attribute.EntityAttributeInstance;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.server.network.ServerPlayerEntity;
+import ru.toxic_dev.network.common.PacketsS2C;
 import ru.toxic_dev.network.common.sql.SQLConnection;
-import ru.toxic_dev.ttrpg.FRSAttributes;
-import ru.toxic_dev.ttrpg.FRSAttributesContainer;
-import ru.toxic_dev.ttrpg.FRSComponents;
-import ru.toxic_dev.ttrpg.PlayerAttributesAccessor;
+import ru.toxic_dev.ttrpg.FrsAttributesContainer;
+import ru.toxic_dev.ttrpg.PlayerFrsAttributesAccessor;
+import ru.toxic_dev.ttrpg.Stats;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -34,55 +31,26 @@ public class EventsSubscription {
 
                try (ResultSet resultSet = preparedStatement.executeQuery()) {
                    if (resultSet.next()) {
-                       /*EntityAttributeInstance physiqueAttr = player.getAttributeInstance(RegistryEntry.of(FRSAttributes.PHYSIQUE));
-                       physiqueAttr.setBaseValue(resultSet.getInt("physique"));*/
+                       FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(player);
+                       attributesContainer.setPhysique(resultSet.getInt(Stats.PHYSIQUE.getDataBaseColumn()));
+                       attributesContainer.setFlair(resultSet.getInt(Stats.FLAIR.getDataBaseColumn()));
+                       attributesContainer.setAgility(resultSet.getInt(Stats.AGILITY.getDataBaseColumn()));
+                       attributesContainer.setConstitution(resultSet.getInt(Stats.CONSTITUTION.getDataBaseColumn()));
+                       attributesContainer.setMind(resultSet.getInt(Stats.MIND.getDataBaseColumn()));
+                       attributesContainer.setSpirit(resultSet.getInt(Stats.SPIRIT.getDataBaseColumn()));
+                       attributesContainer.setEncounter(null);
 
+                       attributesContainer.setHealth(35);
+                       attributesContainer.setMaxHealth(resultSet.getInt(Stats.MAX_HEALTH.getDataBaseColumn()));
+                       attributesContainer.setMana(resultSet.getInt(Stats.MANA.getDataBaseColumn()));
+                       attributesContainer.setMaxMana(resultSet.getInt(Stats.MAX_MANA.getDataBaseColumn()));
+                       attributesContainer.setWeight(0);
+                       attributesContainer.setMaxWeight(resultSet.getInt(Stats.MAX_WEIGHT.getDataBaseColumn()));
+                       attributesContainer.setPrimaryActions(1);
+                       attributesContainer.setSecondaryActions(1);
+                       PlayerFrsAttributesAccessor.setAttributes(player, attributesContainer);
 
-                       FRSAttributesContainer attributesContainer = PlayerAttributesAccessor.getAttributes(player);
-                       attributesContainer.setPhysique(resultSet.getInt("physique"));
-                       attributesContainer.setFlair(resultSet.getInt("flair"));
-                       attributesContainer.setAgility(resultSet.getInt("agility"));
-                       attributesContainer.setConstitution(resultSet.getInt("constitution"));
-                       attributesContainer.setMind(resultSet.getInt("mind"));
-                       attributesContainer.setSpirit(resultSet.getInt("spirit"));
-                       PlayerAttributesAccessor.setAttributes(player, attributesContainer);
-
-                       //System.out.println(resultSet.getInt("physique"));
-                       /*player.setComponent(FRSComponents.PHYSIQUE, resultSet.getInt("physique"));
-                       player.setComponent(FRSComponents.FLAIR, resultSet.getInt("flair"));
-                       player.setComponent(FRSComponents.AGILITY, resultSet.getInt("agility"));
-                       player.setComponent(FRSComponents.CONSTITUTION, resultSet.getInt("constitution"));
-                       player.setComponent(FRSComponents.MIND, resultSet.getInt("mind"));
-                       player.setComponent(FRSComponents.SPIRIT, resultSet.getInt("spirit"));
-
-                       System.out.println(player.get(FRSComponents.PHYSIQUE));*/
-
-
-
-
-                       /*EntityAttributeInstance flairAttr = player.getAttributeInstance(RegistryEntry.of(FRSAttributes.FLAIR));
-                       flairAttr.setBaseValue(resultSet.getInt("flair"));
-                       EntityAttributeInstance agilityAttr = player.getAttributeInstance(RegistryEntry.of(FRSAttributes.AGILITY));
-                       agilityAttr.setBaseValue(resultSet.getInt("agility"));
-                       EntityAttributeInstance constitutionAttr = player.getAttributeInstance(RegistryEntry.of(FRSAttributes.CONSTITUTION));
-                       constitutionAttr.setBaseValue(resultSet.getInt("constitution"));
-                       EntityAttributeInstance mindAttr = player.getAttributeInstance(RegistryEntry.of(FRSAttributes.MIND));
-                       mindAttr.setBaseValue(resultSet.getInt("mind"));
-                       EntityAttributeInstance spiritAttr = player.getAttributeInstance(RegistryEntry.of(FRSAttributes.SPIRIT));
-                       spiritAttr.setBaseValue(resultSet.getInt("spirit"));*/
-
-                       /*EntityAttributeInstance manaAttr = player.getAttributeInstance(RegistryEntry.of(FRSAttributes.MAX_MANA));
-                       manaAttr.setBaseValue(resultSet.getInt("max_mana"));
-                       EntityAttributeInstance currentManaAttr = player.getAttributeInstance(RegistryEntry.of(FRSAttributes.CURRENT_MANA));
-                       currentManaAttr.setBaseValue(resultSet.getInt("current_mana"));
-
-                       EntityAttributeInstance weightAttr = player.getAttributeInstance(RegistryEntry.of(FRSAttributes.MAX_WEIGHT));
-                       weightAttr.setBaseValue(resultSet.getInt("max_weight"));  EntityAttributeInstance HealthAttr = player.getAttributeInstance(EntityAttributes.MAX_HEALTH);
-                       HealthAttr.setBaseValue(resultSet.getInt("max_hp"));*/
-
-
-
-                       //System.out.println(player.getAttributeValue(RegistryEntry.of(FRSAttributes.AGILITY)));
+                       PacketsS2C.sendPlayerContainer(attributesContainer, player);
                     }
                 }
             } catch (SQLException e) {

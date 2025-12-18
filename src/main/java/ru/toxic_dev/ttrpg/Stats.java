@@ -6,7 +6,15 @@ public enum Stats {
     AGILITY("agility"),
     CONSTITUTION("constitution"),
     MIND("mind"),
-    SPIRIT("spirit");
+    SPIRIT("spirit"),
+    HEALTH("health"),
+    MAX_HEALTH("max_hp"),
+    MANA("current_mana"),
+    MAX_MANA("max_mana"),
+    WEIGHT(null),
+    MAX_WEIGHT("max_weight"),
+    ACTIONS_PRIMARY("actions_primary"),
+    ACTIONS_SECONDARY("actions_secondary");
 
     private final String dataBaseColumn;
 

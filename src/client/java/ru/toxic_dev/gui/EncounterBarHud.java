@@ -6,8 +6,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import ru.toxic_dev.ttrpg.FrsAttributesContainer;
+import ru.toxic_dev.ttrpg.PlayerFrsAttributesAccessor;
 
 @Environment(EnvType.CLIENT)
 public class EncounterBarHud {
@@ -20,8 +23,11 @@ public class EncounterBarHud {
     }
 
     private static void renderCustomHud(DrawContext context) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null) return;
+        PlayerEntity player = MinecraftClient.getInstance().player;
+        FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(player);
+        if (!attributesContainer.isEncounterActive()) {
+            return;
+        }
 
         int width = context.getScaledWindowWidth();
         int height = context.getScaledWindowHeight();

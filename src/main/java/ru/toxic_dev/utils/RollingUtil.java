@@ -6,14 +6,18 @@ import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
+import ru.toxic_dev.ttrpg.FrsAttributesContainer;
+import ru.toxic_dev.ttrpg.PlayerFrsAttributesAccessor;
+import ru.toxic_dev.ttrpg.Stats;
 
 import java.util.Arrays;
 
 public class RollingUtil {
-    public static MutableText rollStat(RegistryEntry<EntityAttribute> attribute, PlayerEntity player) {
+    public static MutableText rollStat(Stats stat, PlayerEntity player) {
         MutableText resultText = Text.literal("");
         DiceResultPairUtil diceResult = rollDice(2, 6);
-        int statValue = (int) player.getAttributeValue(attribute);
+        FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(player);
+        int statValue = attributesContainer.getStatValue(stat);
         int resultNum = Integer.parseInt(diceResult.getResultNumber()) + statValue;
 
         MutableText resultNumText = Text.literal("=" + resultNum).formatted(Formatting.GOLD);
