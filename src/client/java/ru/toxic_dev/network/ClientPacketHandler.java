@@ -41,6 +41,9 @@ public class ClientPacketHandler {
                     } else {
                         if (!entityIDs.contains(context.client().player.getId()) && !gmIDs.contains(context.client().player.getId())) {
                             FRSClient.CLIENT_ENCOUNTERS.get(encounterUUID).endEncounter();
+                            FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(context.client().player);
+                            attributesContainer.setEncounterActive(false);
+                            attributesContainer.setEncounter(null);
                             if (context.client().currentScreen instanceof EncounterScreen) {
                                 ((EncounterScreen) context.client().currentScreen).close();
                                 return;
@@ -88,6 +91,7 @@ public class ClientPacketHandler {
 
                 FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(context.player());
                 attributesContainer.setEncounterActive(false);
+                attributesContainer.setEncounter(null);
                 PlayerFrsAttributesAccessor.setAttributes(context.player(), attributesContainer);
 
                 FRSClient.CLIENT_ENCOUNTERS.get(payload.encounterUUID()).endEncounter();

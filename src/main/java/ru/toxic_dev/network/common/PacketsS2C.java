@@ -9,6 +9,7 @@ import ru.toxic_dev.network.common.payloads.server.*;
 import ru.toxic_dev.ttrpg.EncounterServer;
 import ru.toxic_dev.ttrpg.FrsAttributesContainer;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -55,15 +56,16 @@ public class PacketsS2C {
                 .collect(Collectors.toList());
 
         EncounterContentPayloadS2C payload = new EncounterContentPayloadS2C(encounterUUID, gmIdList, entityIdList);
+        ArrayList<ServerPlayerEntity> gmListCopy = new ArrayList<>(List.copyOf(gmList));
 
         for (Entity entity : entitiesList) {
             if (entity instanceof ServerPlayerEntity player) {
                 ServerPlayNetworking.send(player, payload);
-                gmList.remove(entity);
+                gmListCopy.remove(entity);
             }
         }
 
-        for (ServerPlayerEntity gm : gmList) {
+        for (ServerPlayerEntity gm : gmListCopy) {
             ServerPlayNetworking.send(gm, payload);
         }
     }

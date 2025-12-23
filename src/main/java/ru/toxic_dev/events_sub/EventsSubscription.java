@@ -24,8 +24,8 @@ public class EventsSubscription {
             ServerPlayerEntity player = handler.player;
 
             try (Connection connection = SQLConnection.getConnection();
-                 PreparedStatement preparedStatement = connection.prepareStatement(
-                         "SELECT * FROM public.stats WHERE player = ?")) {
+                PreparedStatement preparedStatement = connection.prepareStatement(
+                    "SELECT * FROM public.stats WHERE player = ?")) {
                 //TODO
                 preparedStatement.setString(1, "totloky"); //player.getName().getString());
 
