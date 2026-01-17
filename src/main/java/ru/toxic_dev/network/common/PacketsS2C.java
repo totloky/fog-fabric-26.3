@@ -6,10 +6,10 @@ import net.minecraft.entity.Entity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import ru.toxic_dev.network.common.payloads.client.*;
 import ru.toxic_dev.network.common.payloads.server.*;
-import ru.toxic_dev.ttrpg.EncounterServer;
-import ru.toxic_dev.ttrpg.FrsAttributesContainer;
+import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
+import ru.toxic_dev.ttrpg.encounter.EncounterServer;
+import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -27,6 +27,24 @@ public class PacketsS2C {
     }
 
 
+    public static void sendQueueForward(List<ServerPlayerEntity> playersList, UUID encounterUUID, int entity) {
+        QueueForwardEncounterEntityS2C payload = new QueueForwardEncounterEntityS2C(encounterUUID, entity);
+
+        for (ServerPlayerEntity p: playersList) {
+            ServerPlayNetworking.send(p, payload);
+        }
+    }
+
+
+    public static void sendQueueBackward(List<ServerPlayerEntity> playersList, UUID encounterUUID, int entity) {
+        QueueBackwardEncounterEntityS2C payload = new QueueBackwardEncounterEntityS2C(encounterUUID, entity);
+
+        for (ServerPlayerEntity p: playersList) {
+            ServerPlayNetworking.send(p, payload);
+        }
+    }
+
+
     public static void sendEncounterEnd(List<ServerPlayerEntity> playersList, UUID encounterUUID) {
         EncounterEndPayloadS2C payload = new EncounterEndPayloadS2C(encounterUUID);
 
@@ -36,51 +54,20 @@ public class PacketsS2C {
     }
 
 
-    public static void sendEntityList(List<Entity> entitiesList, ServerPlayerEntity response) {
-        List<Integer> entityIdList = entitiesList.stream()
-                .map(Entity::getId)
-                .collect(Collectors.toList());
-
-        EncounterEntityListPayloadS2C payload = new EncounterEntityListPayloadS2C(entityIdList);
+    public static void sendEntityList(List<EncounterEntityImage> images, ServerPlayerEntity response) {
+        EncounterEntityListPayloadS2C payload = new EncounterEntityListPayloadS2C(images);
         ServerPlayNetworking.send(response, payload);
     }
 
 
-    public static void sendEncounterContent(List<Entity> entitiesList, List<ServerPlayerEntity> gmList, UUID encounterUUID) {
-        List<Integer> entityIdList = entitiesList.stream()
-                .map(Entity::getId)
-                .collect(Collectors.toList());
-
-        List<Integer> gmIdList = gmList.stream()
-                .map(Entity::getId)
-                .collect(Collectors.toList());
-
-        EncounterContentPayloadS2C payload = new EncounterContentPayloadS2C(encounterUUID, gmIdList, entityIdList);
-        ArrayList<ServerPlayerEntity> gmListCopy = new ArrayList<>(List.copyOf(gmList));
-
-        for (Entity entity : entitiesList) {
-            if (entity instanceof ServerPlayerEntity player) {
-                ServerPlayNetworking.send(player, payload);
-                gmListCopy.remove(entity);
-            }
-        }
-
-        for (ServerPlayerEntity gm : gmListCopy) {
-            ServerPlayNetworking.send(gm, payload);
-        }
-    }
-
-
     public static void sendEncounterContent(EncounterServer encounterServer, List<ServerPlayerEntity> recipients) {
-        List<Integer> entityIdList = encounterServer.getEntities().stream()
-                .map(Entity::getId)
-                .collect(Collectors.toList());
+        List<EncounterEntityImage> images = encounterServer.getEncounterEntitiesImages();
 
         List<Integer> gmIdList = encounterServer.getGmList().stream()
                 .map(Entity::getId)
                 .collect(Collectors.toList());
 
-        EncounterContentPayloadS2C payload = new EncounterContentPayloadS2C(encounterServer.getEncounterUUID(), gmIdList, entityIdList);
+        EncounterContentPayloadS2C payload = new EncounterContentPayloadS2C(encounterServer.getEncounterUUID(), gmIdList, images);
 
         for (Entity entity : recipients) {
             if (entity instanceof ServerPlayerEntity player) {
@@ -94,6 +81,7 @@ public class PacketsS2C {
         PlayerFRSAttributesPayloadS2C payload = new PlayerFRSAttributesPayloadS2C(container);
         ServerPlayNetworking.send(player, payload);
     }
+
 
     public static void registerPayloadsS() {
         PayloadTypeRegistry.playC2S().register(AddEntitiesToEncounterPayloadC2S.ID, AddEntitiesToEncounterPayloadC2S.CODEC);

@@ -8,7 +8,7 @@ import ru.toxic_dev.network.common.NetworkConstants;
 import java.util.List;
 import java.util.UUID;
 
-public record RemoveEncounterEntitiesPayloadC2S(UUID encounterUUID, List<Integer> entityIdList) implements CustomPayload {
+public record RemoveEncounterEntitiesPayloadC2S(UUID encounterUUID, List<UUID> entityUuidsList) implements CustomPayload {
     public static final Id<RemoveEncounterEntitiesPayloadC2S> ID =
             new Id<>(NetworkConstants.ENCOUNTER_C2S_REMOVE_ENTITIES);
 
@@ -16,11 +16,11 @@ public record RemoveEncounterEntitiesPayloadC2S(UUID encounterUUID, List<Integer
             PacketCodec.of(
                     (payload, buf) -> {
                         buf.writeUuid(payload.encounterUUID());
-                        buf.writeCollection(payload.entityIdList, PacketByteBuf::writeInt);
+                        buf.writeCollection(payload.entityUuidsList, (buffer, uuid) -> buffer.writeUuid(uuid));
                     },
                     buf -> new RemoveEncounterEntitiesPayloadC2S(
                             buf.readUuid(),
-                            buf.readList(PacketByteBuf::readInt)
+                            buf.readList(buffer -> buffer.readUuid())
                     )
             );
 

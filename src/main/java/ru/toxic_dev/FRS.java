@@ -8,7 +8,7 @@ import ru.toxic_dev.config.Config;
 import ru.toxic_dev.events_sub.EventsSubscription;
 import ru.toxic_dev.network.common.PacketsS2C;
 import ru.toxic_dev.network.common.ServerPacketHandler;
-import ru.toxic_dev.ttrpg.EncounterServer;
+import ru.toxic_dev.ttrpg.encounter.EncounterServer;
 
 import java.io.File;
 import java.util.HashMap;

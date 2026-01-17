@@ -4,8 +4,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.network.ServerPlayerEntity;
 import ru.toxic_dev.network.common.PacketsS2C;
 import ru.toxic_dev.network.common.sql.SQLConnection;
-import ru.toxic_dev.ttrpg.FrsAttributesContainer;
-import ru.toxic_dev.ttrpg.PlayerFrsAttributesAccessor;
+import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
+import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
 import ru.toxic_dev.ttrpg.Stats;
 
 import java.sql.Connection;

@@ -8,7 +8,6 @@ import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.entity.Entity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import ru.toxic_dev.gui.enums.ButtonIcons;
@@ -19,6 +18,7 @@ import ru.toxic_dev.gui.utils.FrsScrollableWidget;
 import ru.toxic_dev.gui.utils.GuiUtils;
 import ru.toxic_dev.network.PacketsC2S;
 import ru.toxic_dev.ttrpg.EncounterClient;
+import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,7 +30,7 @@ public class EncounterScreen extends Screen {
     private final TextRenderer textRenderer;
     private static final Identifier BACKGROUND = Identifier.of("frs:gui/textures/encounter.png");
     EncounterClient encounterClient;
-    List<Entity> encounterEntities;
+    List<EncounterEntityImage> encounterEntities;
     private boolean isPlayerGM = true;
     private ButtonWidget buttonStart;
     private ButtonWidget buttonStop;
@@ -44,7 +44,7 @@ public class EncounterScreen extends Screen {
     private FrsButtonWidget buttonRemove;
     private FrsScrollableWidget scrollableWidget;
     private List<FrsScrollableButtonWidget> scrollableButtons = new ArrayList<>();
-    private HashMap<ButtonWidget, Entity> selectedEntities = new HashMap<>();
+    private HashMap<ButtonWidget, EncounterEntityImage> selectedEntities = new HashMap<>();
 
 
     public EncounterScreen(EncounterClient encounterClient) {
@@ -128,7 +128,7 @@ public class EncounterScreen extends Screen {
                 24,
                 Text.literal(""),
                 button -> {
-                    PacketsC2S.removePlayersFromEncounter(encounterClient.getEncounterUUID(), selectedEntities.values().stream().toList());
+                    //PacketsC2S.removePlayersFromEncounter(encounterClient.getEncounterUUID(), selectedEntities.values().stream().toList());
                 }
         );
 
@@ -139,7 +139,9 @@ public class EncounterScreen extends Screen {
                 24,
                 Text.literal(""),
                 button -> {
-                    System.out.println("PROMOTE");
+                    EncounterEntityImage entity = selectedEntities.values().stream().toList().getFirst();
+                    encounterClient.queueForward(entity);
+                    //PacketsC2S.queueForwardEntity(encounterClient.getEncounterUUID(), entity.getId());
                 }
         );
 
@@ -150,7 +152,9 @@ public class EncounterScreen extends Screen {
                 24,
                 Text.literal(""),
                 button -> {
-                    System.out.println("DEMOTE");
+                    EncounterEntityImage entity = selectedEntities.values().stream().toList().getFirst();
+                    encounterClient.queueBackward(entity);
+                    //PacketsC2S.queueBackwardEntity(encounterClient.getEncounterUUID(), entity.getId());
                 }
         );
 
@@ -217,7 +221,7 @@ public class EncounterScreen extends Screen {
     }
 
     public void addButtonsToScrollWidget() {
-        encounterEntities = encounterClient.getEntities();
+        encounterEntities = encounterClient.getEncounterEntitiesImages();
 
         scrollableWidget.clearButtons();
         scrollableButtons.clear();
@@ -228,8 +232,8 @@ public class EncounterScreen extends Screen {
             for (int i = 0; i < encounterEntities.size(); i++) {
                 int entityIndex = i;
 
-                Entity entity = encounterEntities.get(entityIndex);
-                FrsScrollableButtonWidget entityButton = FrsScrollableButtonWidget.builder(Text.literal(entity.getDisplayName().getString()), button -> {
+                EncounterEntityImage entity = encounterEntities.get(entityIndex);
+                FrsScrollableButtonWidget entityButton = FrsScrollableButtonWidget.builder(Text.literal(entity.getEntityName()), button -> {
                             if (!selectedEntities.containsKey(button)) {
                                 selectedEntities.put(button, entity);
                             } else {

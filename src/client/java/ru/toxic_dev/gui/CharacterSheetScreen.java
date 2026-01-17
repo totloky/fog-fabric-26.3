@@ -7,15 +7,14 @@ import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.*;
 import net.minecraft.client.gui.widget.*;
-import net.minecraft.entity.attribute.EntityAttribute;
-import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import ru.toxic_dev.gui.utils.FrsButtonWidget;
 import ru.toxic_dev.network.PacketsC2S;
 import ru.toxic_dev.ttrpg.*;
+import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
+import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
 
 
 @Environment(EnvType.CLIENT)

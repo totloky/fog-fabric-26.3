@@ -19,6 +19,8 @@ public class NetworkConstants {
     //public static final Identifier ENCOUNTER_CREATE_RESPONSE = Identifier.of(MOD_ID.toLowerCase(), "encounter_s2c_create_response");
     public static final Identifier ENCOUNTER_S2C_START = Identifier.of(MOD_ID.toLowerCase(), "encounter_s2c_start");
     public static final Identifier ENCOUNTER_S2C_END = Identifier.of(MOD_ID.toLowerCase(), "encounter_s2c_end");
+    public static final Identifier ENCOUNTER_S2C_QUEUE_FORWARD_ENTITY = Identifier.of(MOD_ID.toLowerCase(), "encounter_s2c_queue_forward_entity");
+    public static final Identifier ENCOUNTER_S2C_QUEUE_BACKWARD_ENTITY = Identifier.of(MOD_ID.toLowerCase(), "encounter_s2c_queue_backward_entity");
 
     //ENCOUNTER C2S ZONE
     public static final Identifier ENCOUNTER_C2S_DRAW_UP_ENCOUNTER_LIST = Identifier.of(MOD_ID.toLowerCase(), "encounter_c2s_draw_up_encounter_list");
@@ -28,7 +30,7 @@ public class NetworkConstants {
     public static final Identifier ENCOUNTER_C2S_START = Identifier.of(MOD_ID.toLowerCase(), "encounter_c2s_start");
     public static final Identifier ENCOUNTER_C2S_NEXT_TURN = Identifier.of(MOD_ID.toLowerCase(), "encounter_c2s_next_turn");
     public static final Identifier ENCOUNTER_C2S_END = Identifier.of(MOD_ID.toLowerCase(), "encounter_c2s_end");
-    public static final Identifier ENCOUNTER_C2S_PROMOTE_ENTITY = Identifier.of(MOD_ID.toLowerCase(), "encounter_c2s_promote_entity");
-    public static final Identifier ENCOUNTER_C2S_DEMOTE_ENTITY = Identifier.of(MOD_ID.toLowerCase(), "encounter_c2s_demote_entity");
+    public static final Identifier ENCOUNTER_C2S_QUEUE_FORWARD_ENTITY = Identifier.of(MOD_ID.toLowerCase(), "encounter_c2s_queue_forward_entity");
+    public static final Identifier ENCOUNTER_C2S_QUEUE_BACKWARD_ENTITY = Identifier.of(MOD_ID.toLowerCase(), "encounter_c2s_queue_backward_entity");
     public static final Identifier ENCOUNTER_C2S_REMOVE_ENTITIES = Identifier.of(MOD_ID.toLowerCase(), "encounter_c2s_remove_entities");
 }

@@ -4,7 +4,7 @@ import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
 import ru.toxic_dev.network.common.NetworkConstants;
-import ru.toxic_dev.ttrpg.FrsAttributesContainer;
+import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
 
 import java.util.Optional;
 import java.util.UUID;

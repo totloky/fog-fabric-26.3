@@ -16,6 +16,7 @@ import ru.toxic_dev.gui.utils.FrsScrollableWidget;
 import ru.toxic_dev.gui.utils.GuiUtils;
 import ru.toxic_dev.network.PacketsC2S;
 import ru.toxic_dev.ttrpg.EncounterClient;
+import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,9 +31,9 @@ public class PlayerPickUpScreen extends Screen {
     private FrsButtonWidget buttonSearch;
     private ButtonWidget buttonClose;
     private ButtonWidget buttonBack;
-    private ArrayList<Entity> entities = new ArrayList<>();
-    private HashMap<FrsScrollableButtonWidget, Entity> selectedEntityes = new HashMap<>();
-    private HashMap<FrsScrollableButtonWidget, Entity> scrollableButtons = new HashMap<>();
+    private ArrayList<EncounterEntityImage> images = new ArrayList<>();
+    private HashMap<FrsScrollableButtonWidget, EncounterEntityImage> selectedImages = new HashMap<>();
+    private HashMap<FrsScrollableButtonWidget, EncounterEntityImage> scrollableButtons = new HashMap<>();
     private TextFieldWidget entitySearchBox;
     private TextFieldWidget radiusBox;
 
@@ -65,11 +66,11 @@ public class PlayerPickUpScreen extends Screen {
                 32,
                 Text.literal(""),
                 button -> {
-                    encounterClient.addEntities(selectedEntityes.values().stream().toList());
-                    for (Entity entity : selectedEntityes.values()) {
-                        entities.remove(entity);
+                    encounterClient.addEntities(selectedImages.values().stream().toList());
+                    for (EncounterEntityImage image : selectedImages.values()) {
+                        images.remove(image);
                     }
-                    selectedEntityes.clear();
+                    selectedImages.clear();
                     addButtonsToScrollWidget();
                 });
 
@@ -109,22 +110,22 @@ public class PlayerPickUpScreen extends Screen {
                 context.getMatrices().pushMatrix();
                 context.getMatrices().translate(0, (int) -getScrollY(), context.getMatrices());
 
-                scrollableButtons.forEach((button, entity) -> {
-                    String entName = entity.getDisplayName().getString();
-                    String entCoordinates = getString(entity);
+                scrollableButtons.forEach((button, image) -> {
+                    String entName = image.getEntityName();
+                    //String entCoordinates = getString(image);
                     button.renderWidget(context, mouseX, mouseY, delta);
                     button.drawText(context, textRenderer, entName, 8,  104, 0xFFC51C);
-                    button.drawText(context, textRenderer, entCoordinates, 111,  211, 0xFFC51C);
+                    //button.drawText(context, textRenderer, entCoordinates, 111,  211, 0xFFC51C);
 
-                    if (selectedEntityes.containsKey(button)) {
+                    if (selectedImages.containsKey(button)) {
                         button.drawText(context, textRenderer, entName, 8,  104, 0xFFC51C);
-                        button.drawText(context, textRenderer, entCoordinates, 111,  211, 0xFFC51C);
+                        //button.drawText(context, textRenderer, entCoordinates, 111,  211, 0xFFC51C);
                     } else if (button.isMouseOver(mouseX, mouseY + getScrollY())) {
                         button.drawText(context, textRenderer, entName, 8,  104, 0xFF1400);
-                        button.drawText(context, textRenderer, entCoordinates, 111,  211, 0xFF1400);
+                        //button.drawText(context, textRenderer, entCoordinates, 111,  211, 0xFF1400);
                     } else {
                         button.drawText(context, textRenderer, entName, 8,  104, 0xCCCCCC);
-                        button.drawText(context, textRenderer, entCoordinates, 111,  211, 0xCCCCCC);
+                        //button.drawText(context, textRenderer, entCoordinates, 111,  211, 0xCCCCCC);
                     }
                 });
 
@@ -134,8 +135,8 @@ public class PlayerPickUpScreen extends Screen {
 
             @Override
             protected int getContentsHeight() {
-                if (entities.size() >= 5) {
-                    return (entities.size()) * 26 - 4;
+                if (images.size() >= 5) {
+                    return (images.size()) * 26 - 4;
                 }
                 return 122;
             }
@@ -191,16 +192,16 @@ public class PlayerPickUpScreen extends Screen {
 
         scrollableWidget.clearButtons();
         scrollableButtons.clear();
-        selectedEntityes.clear();
+        selectedImages.clear();
 
         int encounterIndex = 0;
-        for (Entity entity: entities) {
-            if (entity.getDisplayName().getString().startsWith(entitySearchBox.getText())) {
+        for (EncounterEntityImage image: images) {
+            if (image.getEntityName().startsWith(entitySearchBox.getText())) {
                 FrsScrollableButtonWidget entityButton = FrsScrollableButtonWidget.builder(Text.literal(""), button -> {
-                            if (!selectedEntityes.containsKey(button)) {
-                                selectedEntityes.put(button, entity);
+                            if (!selectedImages.containsKey(button)) {
+                                selectedImages.put(button, image);
                             } else {
-                                selectedEntityes.remove(button);
+                                selectedImages.remove(button);
                             }
                         })
                         .dimensions(scrollableWidget.getX() + 1, scrollableWidget.getY() + encounterIndex * 26 + 1, 217, 24)
@@ -213,7 +214,7 @@ public class PlayerPickUpScreen extends Screen {
                         .build();
 
 
-                scrollableButtons.put(entityButton, entity);
+                scrollableButtons.put(entityButton, image);
                 scrollableWidget.addButton(entityButton);
 
                 encounterIndex += 1;
@@ -248,8 +249,8 @@ public class PlayerPickUpScreen extends Screen {
         GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonIcons.CROSS, ButtonSizes.TINY, widget.isMouseOver(mouseX, mouseY), false);
     }
 
-    public void fillEntityList(ArrayList<Entity> entities) {
-        this.entities = entities;
+    public void fillEntityList(ArrayList<EncounterEntityImage> images) {
+        this.images = images;
         addButtonsToScrollWidget();
     }
 }

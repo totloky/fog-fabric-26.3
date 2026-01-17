@@ -2,21 +2,22 @@ package ru.toxic_dev.ttrpg;
 
 import net.minecraft.entity.Entity;
 import ru.toxic_dev.network.PacketsC2S;
+import ru.toxic_dev.ttrpg.encounter.Encounter;
+import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 import static ru.toxic_dev.FRSClient.CLIENT_ENCOUNTERS;
 
-public class EncounterClient {
-    public ArrayList<Entity> encounterEntities;
+public class EncounterClient implements Encounter {
+    public ArrayList<EncounterEntityImage> encounterEntities;
     public UUID encounterUUID;
     public boolean isPlayerGM;
     public boolean inProgress;
 
-    public EncounterClient(List<Entity> encounterEntities, boolean isPlayerGM, UUID encounterUUID) {
+    public EncounterClient(List<EncounterEntityImage> encounterEntities, boolean isPlayerGM, UUID encounterUUID) {
         this.encounterEntities = new ArrayList<>(encounterEntities);
         this.isPlayerGM = isPlayerGM;
         this.encounterUUID = encounterUUID;
@@ -32,8 +33,8 @@ public class EncounterClient {
     public void startEncounter() {
     }
 
-    public void addEntities(List<Entity> entities) {
-        PacketsC2S.addPlayersToEncounter(this.getEncounterUUID(), entities);
+    public void addEntities(List<EncounterEntityImage> images) {
+        PacketsC2S.addPlayersToEncounter(this.getEncounterUUID(), images);
     }
 
     public void endEncounter() {
@@ -41,12 +42,12 @@ public class EncounterClient {
     }
 
 
-    public void refillEncounterEntities(List<Entity> encounterEntities) {
+    public void refillEncounterEntities(List<EncounterEntityImage> encounterEntities) {
         this.encounterEntities.clear();
         this.encounterEntities.addAll(encounterEntities);
     }
 
-    public List<Entity> getEntities() {
+    public List<EncounterEntityImage> getEncounterEntitiesImages() {
         return this.encounterEntities.stream().toList();
     }
 

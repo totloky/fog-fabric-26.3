@@ -9,7 +9,7 @@ import java.util.UUID;
 
 public record QueueBackwardEncounterEntityPayloadC2S(UUID encounterUUID, int entityId) implements CustomPayload {
     public static final Id<QueueBackwardEncounterEntityPayloadC2S> ID =
-            new Id<>(NetworkConstants.ENCOUNTER_C2S_DEMOTE_ENTITY);
+            new Id<>(NetworkConstants.ENCOUNTER_C2S_QUEUE_BACKWARD_ENTITY);
 
     public static final PacketCodec<PacketByteBuf, QueueBackwardEncounterEntityPayloadC2S> CODEC =
             PacketCodec.of(

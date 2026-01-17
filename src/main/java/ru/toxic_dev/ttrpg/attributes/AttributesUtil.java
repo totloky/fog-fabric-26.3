@@ -1,4 +1,4 @@
-package ru.toxic_dev.ttrpg;
+package ru.toxic_dev.ttrpg.attributes;
 
 import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.entity.attribute.EntityAttributeInstance;

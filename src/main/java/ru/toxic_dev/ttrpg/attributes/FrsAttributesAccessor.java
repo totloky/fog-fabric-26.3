@@ -1,4 +1,4 @@
-package ru.toxic_dev.ttrpg;
+package ru.toxic_dev.ttrpg.attributes;
 
 public interface FrsAttributesAccessor {
     FrsAttributesContainer frs$getAttributes();

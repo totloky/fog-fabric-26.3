@@ -1,13 +1,11 @@
 package ru.toxic_dev.utils;
 
-import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
-import ru.toxic_dev.ttrpg.FrsAttributesContainer;
-import ru.toxic_dev.ttrpg.PlayerFrsAttributesAccessor;
+import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
+import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
 import ru.toxic_dev.ttrpg.Stats;
 
 import java.util.Arrays;

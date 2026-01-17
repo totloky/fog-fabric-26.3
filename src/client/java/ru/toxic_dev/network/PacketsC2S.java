@@ -7,6 +7,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import ru.toxic_dev.network.common.payloads.client.*;
 import ru.toxic_dev.network.common.payloads.server.*;
 import ru.toxic_dev.ttrpg.Stats;
+import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -41,12 +42,12 @@ public class PacketsC2S {
     }
 
 
-    public static void addPlayersToEncounter(UUID encounterUUID, List<Entity> entities) {
-        List<Integer> entityIdList = entities.stream()
-                .map(Entity::getId)
-                .collect(Collectors.toList());
+    public static void addPlayersToEncounter(UUID encounterUUID, List<EncounterEntityImage> images) {
+        List<UUID> entityUuidList = images.stream()
+                .map(EncounterEntityImage::getEntityUuid)
+                .toList();
 
-        AddEntitiesToEncounterPayloadC2S payload = new AddEntitiesToEncounterPayloadC2S(encounterUUID, entityIdList);
+        AddEntitiesToEncounterPayloadC2S payload = new AddEntitiesToEncounterPayloadC2S(encounterUUID, entityUuidList);
         ClientPlayNetworking.send(payload);
     }
 
@@ -63,12 +64,12 @@ public class PacketsC2S {
     }
 
 
-    public static void removePlayersFromEncounter(UUID encounterUUID, List<Entity> entities) {
-        List<Integer> entityIdList = entities.stream()
-                .map(Entity::getId)
-                .collect(Collectors.toList());
+    public static void removePlayersFromEncounter(UUID encounterUUID, List<EncounterEntityImage> images) {
+        List<UUID> entityUuidList = images.stream()
+                .map(EncounterEntityImage::getEntityUuid)
+                .toList();
 
-        RemoveEncounterEntitiesPayloadC2S payload = new RemoveEncounterEntitiesPayloadC2S(encounterUUID, entityIdList);
+        RemoveEncounterEntitiesPayloadC2S payload = new RemoveEncounterEntitiesPayloadC2S(encounterUUID, entityUuidList);
         ClientPlayNetworking.send(payload);
     }
 
@@ -102,5 +103,7 @@ public class PacketsC2S {
         PayloadTypeRegistry.playS2C().register(EncounterEntityListPayloadS2C.ID, EncounterEntityListPayloadS2C.CODEC);
         PayloadTypeRegistry.playS2C().register(EncounterStartPayloadS2C.ID, EncounterStartPayloadS2C.CODEC);
         PayloadTypeRegistry.playS2C().register(PlayerFRSAttributesPayloadS2C.ID, PlayerFRSAttributesPayloadS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(QueueForwardEncounterEntityS2C.ID, QueueForwardEncounterEntityS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(QueueBackwardEncounterEntityS2C.ID, QueueBackwardEncounterEntityS2C.CODEC);
     }
 }

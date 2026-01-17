@@ -1,4 +1,6 @@
-package ru.toxic_dev.ttrpg;
+package ru.toxic_dev.ttrpg.attributes;
+
+import ru.toxic_dev.ttrpg.Stats;
 
 import java.util.UUID;
 
