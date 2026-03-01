@@ -113,7 +113,7 @@ public class PlayerPickUpScreen extends Screen {
                 scrollableButtons.forEach((button, image) -> {
                     String entName = image.getEntityName();
                     //String entCoordinates = getString(image);
-                    button.renderWidget(context, mouseX, mouseY, delta);
+                    button.drawIcon(context, mouseX, mouseY, delta);
                     button.drawText(context, textRenderer, entName, 8,  104, 0xFFC51C);
                     //button.drawText(context, textRenderer, entCoordinates, 111,  211, 0xFFC51C);
 
@@ -176,7 +176,7 @@ public class PlayerPickUpScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         drawBackground(context);
         super.render(context, mouseX, mouseY, delta);
-        this.scrollableWidget.drawScrollbar(context);
+        this.scrollableWidget.drawScrollbar(context, mouseX, mouseY);
 
         this.entitySearchBox.render(context, mouseX, mouseY, delta);
         this.radiusBox.render(context, mouseX, mouseY, delta);

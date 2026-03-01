@@ -14,8 +14,6 @@ import ru.toxic_dev.gui.CharacterSheetScreen;
 import ru.toxic_dev.gui.EncounterBarHud;
 import ru.toxic_dev.gui.EncountersListScreen;
 import ru.toxic_dev.network.ClientPacketHandler;
-import ru.toxic_dev.network.PacketsC2S;
-import ru.toxic_dev.network.common.PacketsS2C;
 import ru.toxic_dev.ttrpg.EncounterClient;
 
 import java.util.LinkedHashMap;
@@ -30,7 +28,6 @@ public class FRSClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
-		PacketsC2S.registerPayloadsC();
 		ClientPacketHandler.registerPacketReceiver();
 
 		CLIENT_ENCOUNTERS = new LinkedHashMap<>();
@@ -59,7 +56,7 @@ public class FRSClient implements ClientModInitializer {
 				"key.frs.characterSheet",
 				InputUtil.Type.KEYSYM,
 				GLFW.GLFW_KEY_O,
-				"category.frs"
+				KeyBinding.Category.GAMEPLAY
 		));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -73,7 +70,7 @@ public class FRSClient implements ClientModInitializer {
 				"key.frs.encounter",
 				InputUtil.Type.KEYSYM,
 				GLFW.GLFW_KEY_B,
-				"category.frs"
+				KeyBinding.Category.GAMEPLAY
 		));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {

@@ -86,14 +86,14 @@ public class EncountersListScreen extends Screen {
 
                 for (int i = 0; i < scrollableButtons.size(); i++) {
                     FrsScrollableButtonWidget button = scrollableButtons.get(i);
-                    button.renderWidget(context, mouseX, mouseY, delta);
+                    button.drawIcon(context, mouseX, mouseY, delta);
                     if (i != scrollableButtons.size() - 1) {
                         if (button.isPushed()) {
-                            button.drawText(context, textRenderer, button.getMessage(), button.getX(), button.getX() + button.getWidth(), 0xFFC51C);
+                            button.drawText(context, textRenderer, button.getMessage().getString(), 2, 215, 0xFFC51C);
                         } else if (button.isMouseOver(mouseX, mouseY + this.getScrollY())) {
-                            button.drawText(context, textRenderer, button.getMessage(), button.getX(), button.getX() + button.getWidth(), 0xFF1400);
+                            button.drawText(context, textRenderer, button.getMessage().getString(), 2, 215, 0xFF1400);
                         } else {
-                            button.drawText(context, textRenderer, button.getMessage(), button.getX(), button.getX() + button.getWidth(), 0xE58E37);
+                            button.drawText(context, textRenderer, button.getMessage().getString(), 2, 215, 0xE58E37);
                         }
                     }
                 }
@@ -124,7 +124,7 @@ public class EncountersListScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         drawBackground(context);
         super.render(context, mouseX, mouseY, delta);
-        this.scrollableWidget.drawScrollbar(context);
+        this.scrollableWidget.drawScrollbar(context, mouseX, mouseY);
 
         drawSelectButton(context, buttonSelect, mouseX, mouseY);
         drawDeleteButton(context, buttonDelete, mouseX, mouseY);

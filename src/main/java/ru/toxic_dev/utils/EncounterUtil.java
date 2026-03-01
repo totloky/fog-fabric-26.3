@@ -14,12 +14,12 @@ import java.util.List;
 public class EncounterUtil {
     public static List<Entity> getPlayersAndMobsServer(ServerPlayerEntity player, int radius) {
         Collection<ServerPlayerEntity> nearbyPlayers = PlayerLookup.around(
-                (ServerWorld) player.getWorld(),
-                player.getPos(),
+                (ServerWorld) player.getEntityWorld(),
+                player.getEntityPos(),
                 radius
         );
 
-        List<MobEntity> nearbyMobs = player.getWorld().getEntitiesByClass(
+        List<MobEntity> nearbyMobs = player.getEntityWorld().getEntitiesByClass(
                 MobEntity.class,
                 new Box(
                         player.getX() - radius, player.getY() - radius, player.getZ() - radius,

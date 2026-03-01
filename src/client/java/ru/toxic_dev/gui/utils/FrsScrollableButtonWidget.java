@@ -2,12 +2,14 @@ package ru.toxic_dev.gui.utils;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.text.Text;
+import net.minecraft.client.input.AbstractInput;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.ColorHelper;
 import org.jetbrains.annotations.Nullable;
@@ -27,7 +29,7 @@ public class FrsScrollableButtonWidget extends ButtonWidget {
     protected boolean hasPushedTexture;
     private boolean isPushed = false;
     private ButtonIcons icon = null;
-    public static FrsScrollableButtonWidget.Builder builder(Text message, FrsScrollableButtonWidget.PressAction onPress) {
+    public static FrsScrollableButtonWidget.Builder builder(net.minecraft.text.Text message, FrsScrollableButtonWidget.PressAction onPress) {
         return new FrsScrollableButtonWidget.Builder(message, onPress);
     }
 
@@ -37,7 +39,7 @@ public class FrsScrollableButtonWidget extends ButtonWidget {
                                         int textureWidth, int textureHeight, int u, int v, int uPushed, int vPushed, int uHovered, int vHovered,
                                         int canvasWidth, int canvasHeight,
                                         boolean hasHoveredTexture, boolean hasPushedTexture,
-                                        Text message, PressAction onPress, FrsScrollableWidget motherWidget, ButtonIcons icon) {
+                                        net.minecraft.text.Text message, PressAction onPress, FrsScrollableWidget motherWidget, ButtonIcons icon) {
         super(x, y, width, height, message, onPress, DEFAULT_NARRATION_SUPPLIER);
         this.onPress = onPress;
         this.texture = texture;
@@ -61,14 +63,14 @@ public class FrsScrollableButtonWidget extends ButtonWidget {
 
 
     @Override
-    public void onPress() {
+    public void onPress(AbstractInput input) {
         isPushed = !isPushed;
         this.onPress.onPress(this);
     }
 
 
     @Override
-    public void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
+    public void drawIcon(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
         if (this.hasPushedTexture && this.isPushed) {
             context.drawTexture(RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), uPushed, vPushed, this.width, this.height, this.textureWidth, this.textureHeight, this.canvasWidth, canvasHeight);
         } else if (this.hasHoveredTexture && this.isMouseOver(mouseX, mouseY + this.motherWidget.getScrollY())) {
@@ -94,14 +96,18 @@ public class FrsScrollableButtonWidget extends ButtonWidget {
         context.drawCenteredTextWithShadow(textRenderer, msg, (left + right) / 2, textY, color);
     }
 
-
-    public void drawText(DrawContext context, TextRenderer textRenderer, Text msg, int startX, int endX, int color) {
-        color = ColorHelper.withAlpha(this.alpha, color);
-        int startY = this.getY();
-        int endY = startY + this.height;
-        this.drawMessage(context, textRenderer, color);
-
-        drawScrollableText(context, textRenderer, msg, (startX + endX) / 2, startX, startY, endX, endY, color);
+    @Override
+    public boolean mouseClicked(Click click, boolean doubled) {
+        if (!this.isInteractable()) {
+            return false;
+        } else {
+            if (this.isValidClickButton(click.buttonInfo())) {
+                this.playDownSound(MinecraftClient.getInstance().getSoundManager());
+                this.onClick(click, doubled);
+                return true;
+            }
+            return false;
+        }
     }
 
     public boolean isPushed() {
@@ -110,7 +116,7 @@ public class FrsScrollableButtonWidget extends ButtonWidget {
 
     @Environment(EnvType.CLIENT)
     public static class Builder {
-        private final Text message;
+        private final net.minecraft.text.Text message;
         private final FrsScrollableButtonWidget.PressAction onPress;
         @Nullable
         private Tooltip tooltip;
@@ -123,7 +129,7 @@ public class FrsScrollableButtonWidget extends ButtonWidget {
         private ButtonIcons icon;
         private int canvasWidth, canvasHeight;
 
-        public Builder(Text message, FrsScrollableButtonWidget.PressAction onPress) {
+        public Builder(net.minecraft.text.Text message, FrsScrollableButtonWidget.PressAction onPress) {
             this.narrationSupplier = FrsScrollableButtonWidget.DEFAULT_NARRATION_SUPPLIER;
             this.message = message;
             this.onPress = onPress;

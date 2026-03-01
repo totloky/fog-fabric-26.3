@@ -1,6 +1,5 @@
 package ru.toxic_dev.ttrpg;
 
-import net.minecraft.entity.Entity;
 import ru.toxic_dev.network.PacketsC2S;
 import ru.toxic_dev.ttrpg.encounter.Encounter;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
@@ -47,8 +46,9 @@ public class EncounterClient implements Encounter {
         this.encounterEntities.addAll(encounterEntities);
     }
 
-    public List<EncounterEntityImage> getEncounterEntitiesImages() {
-        return this.encounterEntities.stream().toList();
+    @Override
+    public ArrayList<EncounterEntityImage> getEncounterEntitiesImages() {
+        return this.encounterEntities;
     }
 
     public UUID getEncounterUUID() {

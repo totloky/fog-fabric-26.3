@@ -62,10 +62,10 @@ public class ServerPacketHandler {
             int radius = payload.radius();
 
             EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(encounterUUID);
-            List<ServerEncounterEntityImage> actualEntities = encounter.getServerEncounterEntitiesImages();
+            List<EncounterEntityImage> actualEntities = encounter.getEncounterEntitiesImages();
 
             Set<Integer> actualEntityIds = actualEntities.stream()
-                    .map(ServerEncounterEntityImage::getEntityId)
+                    .map(EncounterEntityImage::getEntityId)
                     .collect(Collectors.toSet());
 
             List<EncounterEntityImage> images = new ArrayList<>();
@@ -94,7 +94,7 @@ public class ServerPacketHandler {
 
                     EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(encounterUUID);
                     encounter.refillEncounterEntities(images);
-                    PacketsS2C.sendEncounterContent(encounter, encounter.formRecipientsList());
+                    PacketsS2C.sendEncounterContent(encounter, encounter.getRecipients());
                 });
 
 
@@ -104,50 +104,50 @@ public class ServerPacketHandler {
                     EncounterServer encounterServer = FRS.ENCOUNTER_STORAGE.get(uuid);
 
                     List<UUID> entitiesUuidsList = payload.entityUuidsList();
-                    ArrayList<ServerEncounterEntityImage> images = new ArrayList<>();
+                    ArrayList<EncounterEntityImage> images = new ArrayList<>();
 
                     for (UUID entitieUuid: entitiesUuidsList) {
-                        images.add(new ServerEncounterEntityImage(context.player().getWorld().getEntity(entitieUuid)));
+                        images.add(new EncounterEntityImage(context.player().getEntityWorld().getEntity(entitieUuid)));
                     }
 
                     encounterServer.addImages(images);
-                    PacketsS2C.sendEncounterContent(encounterServer, encounterServer.formRecipientsList());
+                    PacketsS2C.sendEncounterContent(encounterServer, encounterServer.getRecipients());
                 });
 
 
         ServerPlayNetworking.registerGlobalReceiver(CreateEncounterPayloadC2S.ID,
                 (payload, context) -> {
                     UUID uuid = UUID.randomUUID();
-                    EncounterServer encounter = new EncounterServer(context.player());
+                    EncounterServer encounter = new EncounterServer(context.server(), context.player());
                     encounter.setEncounterUUID(uuid);
                     FRS.ENCOUNTER_STORAGE.put(uuid, encounter);
                     PacketsS2C.sendEncounterContent(
                             encounter,
-                            encounter.formRecipientsList());
+                            encounter.getRecipients());
                 });
 
 
         ServerPlayNetworking.registerGlobalReceiver(QueueForwardEncounterEntityPayloadC2S.ID,
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
-                    EncounterEntityImage entity = new EncounterEntityImage(context.player().getWorld().getEntityById(payload.entityId()));
+                    EncounterEntityImage image = new EncounterEntityImage(context.player().getEntityWorld().getEntity(payload.entityUuid()));
                     EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
-                    encounter.queueForward(entity);
-                    List<ServerPlayerEntity> recipients = encounter.formRecipientsList();
+                    encounter.queueForward(image.getEntityUuid());
+                    List<ServerPlayerEntity> recipients = encounter.getRecipients();
                     recipients.remove(context.player());
-                    PacketsS2C.sendQueueForward(recipients, uuid, payload.entityId());
+                    PacketsS2C.sendQueueForward(recipients, uuid, payload.entityUuid());
                 });
 
 
         ServerPlayNetworking.registerGlobalReceiver(QueueBackwardEncounterEntityPayloadC2S.ID,
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
-                    EncounterEntityImage entity = new EncounterEntityImage(context.player().getWorld().getEntityById(payload.entityId()));
+                    EncounterEntityImage image = new EncounterEntityImage(context.player().getEntityWorld().getEntity(payload.entityUuid()));
                     EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
-                    encounter.queueBackward(entity);
-                    List<ServerPlayerEntity> recipients = encounter.formRecipientsList();
+                    encounter.queueBackward(image.getEntityUuid());
+                    List<ServerPlayerEntity> recipients = encounter.getRecipients();
                     recipients.remove(context.player());
-                    PacketsS2C.sendQueueBackward(recipients, uuid, payload.entityId());
+                    PacketsS2C.sendQueueBackward(recipients, uuid, payload.entityUuid());
                 });
 
 
@@ -155,16 +155,9 @@ public class ServerPacketHandler {
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
                     EncounterServer encounterServer = FRS.ENCOUNTER_STORAGE.get(uuid);
-
                     List<UUID> entitiesUuidsList = payload.entityUuidsList();
-                    ArrayList<ServerEncounterEntityImage> images = new ArrayList<>();
-
-                    for (UUID entitieUuid: entitiesUuidsList) {
-                        images.add(new ServerEncounterEntityImage(context.player().getWorld().getEntity(entitieUuid)));
-                    }
-
-                    encounterServer.removeImages(images);
-                    PacketsS2C.sendEncounterContent(encounterServer, encounterServer.formRecipientsList());
+                    encounterServer.removeImages(entitiesUuidsList);
+                    PacketsS2C.sendEncounterContent(encounterServer, encounterServer.getRecipients());
                 });
 
 
@@ -173,7 +166,7 @@ public class ServerPacketHandler {
                     UUID uuid = payload.encounterUUID();
                     EncounterServer encounterServer = FRS.ENCOUNTER_STORAGE.get(uuid);
                     encounterServer.startEncounter();
-                    PacketsS2C.sendEncounterStart(encounterServer.formRecipientsList(), uuid);
+                    PacketsS2C.sendEncounterStart(encounterServer.getRecipients(), uuid);
                 });
 
 
@@ -189,7 +182,7 @@ public class ServerPacketHandler {
                     UUID uuid = payload.encounterUUID();
                     EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
                     encounter.endEncounter();
-                    PacketsS2C.sendEncounterEnd(encounter.formRecipientsList(), encounter.getEncounterUUID());
+                    PacketsS2C.sendEncounterEnd(encounter.getRecipients(), encounter.getEncounterUUID());
                 });
     }
 

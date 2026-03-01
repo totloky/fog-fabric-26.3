@@ -7,16 +7,19 @@ import ru.toxic_dev.network.common.NetworkConstants;
 
 import java.util.UUID;
 
-public record QueueBackwardEncounterEntityPayloadC2S(UUID encounterUUID, int entityId) implements CustomPayload {
+public record QueueBackwardEncounterEntityPayloadC2S(UUID encounterUUID, UUID entityUuid) implements CustomPayload {
     public static final Id<QueueBackwardEncounterEntityPayloadC2S> ID =
             new Id<>(NetworkConstants.ENCOUNTER_C2S_QUEUE_BACKWARD_ENTITY);
 
     public static final PacketCodec<PacketByteBuf, QueueBackwardEncounterEntityPayloadC2S> CODEC =
             PacketCodec.of(
-                    (payload, buf) -> buf.writeUuid(payload.encounterUUID()),
+                    (payload, buf) -> {
+                        buf.writeUuid(payload.encounterUUID());
+                        buf.writeUuid(payload.entityUuid());
+                    },
                     buf -> new QueueBackwardEncounterEntityPayloadC2S(
                             buf.readUuid(),
-                            buf.readInt()
+                            buf.readUuid()
                     )
             );
 

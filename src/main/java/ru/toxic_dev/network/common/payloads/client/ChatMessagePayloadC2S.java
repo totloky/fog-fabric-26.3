@@ -13,8 +13,8 @@ public record ChatMessagePayloadC2S(String playerDisplayName, String content, in
     public static final PacketCodec<PacketByteBuf, ChatMessagePayloadC2S> CODEC =
             PacketCodec.of(
                     (payload, buf) -> {
-                        buf.writeString(payload.content());
                         buf.writeString(payload.playerDisplayName());
+                        buf.writeString(payload.content);
                         buf.writeInt(payload.channelIndex);
                         buf.writeInt(payload.volumeIndex);
                     },

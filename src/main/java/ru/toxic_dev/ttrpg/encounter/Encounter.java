@@ -1,35 +1,55 @@
 package ru.toxic_dev.ttrpg.encounter;
 
 import java.util.ArrayList;
-import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
-public interface Encounter<T> {
-    ArrayList<Object> encounterEntities = new ArrayList<>();
-
+public interface Encounter {
     void startEncounter();
     void nextTurn();
-    List<T> getEncounterEntitiesImages();
+    ArrayList<EncounterEntityImage> getEncounterEntitiesImages();
     UUID getEncounterUUID();
 
-    default void queueForward(T entity) {
-        int entityIndex = encounterEntities.indexOf(entity);
-        swapElements(entityIndex, entityIndex+1);
+    default void queueForward(UUID entityUuid) {
+        Optional<EncounterEntityImage> image = getEncounterEntitiesImages().stream()
+                .filter(im -> im.getEntityUuid().equals(entityUuid))
+                .findFirst();
+
+        if (image.isPresent()) {
+            int entityIndex = getEncounterEntitiesImages().indexOf(image.get());
+            swapElements(entityIndex, entityIndex-1);
+        } else {
+            System.out.println("Не найден.");
+        }
     }
 
 
-    default void queueBackward(T entity) {
-        int entityIndex = encounterEntities.indexOf(entity);
-        swapElements(entityIndex, entityIndex-1);
+    default void queueBackward(UUID entityUuid) {
+        Optional<EncounterEntityImage> image = getEncounterEntitiesImages().stream()
+                .filter(im -> im.getEntityUuid().equals(entityUuid))
+                .findFirst();
+
+        if (image.isPresent()) {
+            int entityIndex = getEncounterEntitiesImages().indexOf(image.get());
+            swapElements(entityIndex, entityIndex+1);
+        }
     }
 
     default void swapElements(int index1, int index2) {
-        if (index1 < 0 || index2 < 0 || index1 >= encounterEntities.size() || index2 >= encounterEntities.size()) {
-            throw new IndexOutOfBoundsException();
+        if (index1 < 0 || index2 < 0 || index1 >= getEncounterEntitiesImages().size() || index2 >= getEncounterEntitiesImages().size()) {
+            return;
         }
 
-        Object temp = encounterEntities.get(index1);
-        encounterEntities.set(index1, encounterEntities.get(index2));
-        encounterEntities.set(index2, temp);
+        EncounterEntityImage temp = getEncounterEntitiesImages().get(index1);
+        getEncounterEntitiesImages().set(index1, getEncounterEntitiesImages().get(index2));
+        getEncounterEntitiesImages().set(index2, temp);
+    }
+
+    default EncounterEntityImage getImageByEntityUuid(UUID entityUuid) {
+        Optional<EncounterEntityImage> image = getEncounterEntitiesImages().stream()
+                .filter(im -> im.getEntityUuid().equals(entityUuid))
+                .findFirst();
+
+        return image.orElse(null);
     }
 }

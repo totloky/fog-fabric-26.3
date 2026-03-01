@@ -31,45 +31,45 @@ public class PacketsC2S {
     }
 
 
-    public static void drawUpEncounterListC2S(UUID encounterUUID, int radius) {
-        DrawUpEncounterListPayloadC2S payload = new DrawUpEncounterListPayloadC2S(encounterUUID, radius);
+    public static void drawUpEncounterListC2S(UUID encounterUuid, int radius) {
+        DrawUpEncounterListPayloadC2S payload = new DrawUpEncounterListPayloadC2S(encounterUuid, radius);
         ClientPlayNetworking.send(payload);
     }
 
-    public static void drawUpEntityListC2S(UUID encounterUUID, int radius) {
-        DrawUpEntityListPayloadC2S payload = new DrawUpEntityListPayloadC2S(encounterUUID, radius);
+    public static void drawUpEntityListC2S(UUID encounterUuid, int radius) {
+        DrawUpEntityListPayloadC2S payload = new DrawUpEntityListPayloadC2S(encounterUuid, radius);
         ClientPlayNetworking.send(payload);
     }
 
 
-    public static void addPlayersToEncounter(UUID encounterUUID, List<EncounterEntityImage> images) {
+    public static void addPlayersToEncounter(UUID encounterUuid, List<EncounterEntityImage> images) {
         List<UUID> entityUuidList = images.stream()
                 .map(EncounterEntityImage::getEntityUuid)
                 .toList();
 
-        AddEntitiesToEncounterPayloadC2S payload = new AddEntitiesToEncounterPayloadC2S(encounterUUID, entityUuidList);
+        AddEntitiesToEncounterPayloadC2S payload = new AddEntitiesToEncounterPayloadC2S(encounterUuid, entityUuidList);
         ClientPlayNetworking.send(payload);
     }
 
 
-    public static void queueForwardEntity(UUID encounterUUID, int entityId) {
-        QueueForwardEncounterEntityPayloadC2S payload = new QueueForwardEncounterEntityPayloadC2S(encounterUUID, entityId);
+    public static void queueForwardEntity(UUID encounterUuid, UUID entityUuid) {
+        QueueForwardEncounterEntityPayloadC2S payload = new QueueForwardEncounterEntityPayloadC2S(encounterUuid, entityUuid);
         ClientPlayNetworking.send(payload);
     }
 
 
-    public static void queueBackwardEntity(UUID encounterUUID, int entityId) {
-        QueueBackwardEncounterEntityPayloadC2S payload = new QueueBackwardEncounterEntityPayloadC2S(encounterUUID, entityId);
+    public static void queueBackwardEntity(UUID encounterUuid, UUID entityUuid) {
+        QueueBackwardEncounterEntityPayloadC2S payload = new QueueBackwardEncounterEntityPayloadC2S(encounterUuid, entityUuid);
         ClientPlayNetworking.send(payload);
     }
 
 
-    public static void removePlayersFromEncounter(UUID encounterUUID, List<EncounterEntityImage> images) {
+    public static void removePlayersFromEncounter(UUID encounterUuid, List<EncounterEntityImage> images) {
         List<UUID> entityUuidList = images.stream()
                 .map(EncounterEntityImage::getEntityUuid)
                 .toList();
 
-        RemoveEncounterEntitiesPayloadC2S payload = new RemoveEncounterEntitiesPayloadC2S(encounterUUID, entityUuidList);
+        RemoveEncounterEntitiesPayloadC2S payload = new RemoveEncounterEntitiesPayloadC2S(encounterUuid, entityUuidList);
         ClientPlayNetworking.send(payload);
     }
 
@@ -80,30 +80,20 @@ public class PacketsC2S {
     }
 
 
-    public static void startEncounterC2S(UUID encounterUUID) {
-        StartEncounterPayloadC2S payload = new StartEncounterPayloadC2S(encounterUUID);
+    public static void startEncounterC2S(UUID encounterUuid) {
+        StartEncounterPayloadC2S payload = new StartEncounterPayloadC2S(encounterUuid);
         ClientPlayNetworking.send(payload);
     }
 
 
-    public static void nextTurnEncounterC2S(UUID encounterUUID) {
-        NextTurnEncounterPayloadC2S payload = new NextTurnEncounterPayloadC2S(encounterUUID);
+    public static void nextTurnEncounterC2S(UUID encounterUuid) {
+        NextTurnEncounterPayloadC2S payload = new NextTurnEncounterPayloadC2S(encounterUuid);
         ClientPlayNetworking.send(payload);
     }
 
 
-    public static void endEncounterC2S(UUID encounterUUID) {
-        EndEncounterPayloadC2S payload = new EndEncounterPayloadC2S(encounterUUID);
+    public static void endEncounterC2S(UUID encounterUuid) {
+        EndEncounterPayloadC2S payload = new EndEncounterPayloadC2S(encounterUuid);
         ClientPlayNetworking.send(payload);
-    }
-
-    public static void registerPayloadsC() {
-        PayloadTypeRegistry.playS2C().register(EncounterContentPayloadS2C.ID, EncounterContentPayloadS2C.CODEC);
-        PayloadTypeRegistry.playS2C().register(EncounterEndPayloadS2C.ID, EncounterEndPayloadS2C.CODEC);
-        PayloadTypeRegistry.playS2C().register(EncounterEntityListPayloadS2C.ID, EncounterEntityListPayloadS2C.CODEC);
-        PayloadTypeRegistry.playS2C().register(EncounterStartPayloadS2C.ID, EncounterStartPayloadS2C.CODEC);
-        PayloadTypeRegistry.playS2C().register(PlayerFRSAttributesPayloadS2C.ID, PlayerFRSAttributesPayloadS2C.CODEC);
-        PayloadTypeRegistry.playS2C().register(QueueForwardEncounterEntityS2C.ID, QueueForwardEncounterEntityS2C.CODEC);
-        PayloadTypeRegistry.playS2C().register(QueueBackwardEncounterEntityS2C.ID, QueueBackwardEncounterEntityS2C.CODEC);
     }
 }

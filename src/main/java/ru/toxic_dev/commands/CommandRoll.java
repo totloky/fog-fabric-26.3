@@ -16,7 +16,7 @@ public class CommandRoll {
     public static void registerRollCommand() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             dispatcher.register(CommandManager.literal("roll")
-                    .requires(source -> source.hasPermissionLevel(1))
+                    .requires(CommandManager.requirePermissionLevel(CommandManager.ALWAYS_PASS_CHECK))
                     .executes(context -> {
                         context.getSource()
                                 .sendFeedback(() -> Text.literal("Usage: /roll [expression]. Example: /roll d6+d6+4"), false);

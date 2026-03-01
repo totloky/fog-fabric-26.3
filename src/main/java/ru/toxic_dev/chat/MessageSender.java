@@ -21,13 +21,13 @@ public class MessageSender {
             playerList = PlayerLookup.all(server);
             needRange = false;
         } else if (messageBuilder.getChatVolume() == ChatVolume.WORLD) {
-            playerList = PlayerLookup.world(sender.getWorld());
+            playerList = PlayerLookup.world(sender.getEntityWorld());
             needRange = false;
         } else if (messageBuilder.getChatChannel() == ChatChannels.GM) {
             for (ServerPlayerEntity e : PlayerLookup.all(server)) {
-                if (e.hasPermissionLevel(4)) {
+                //if (e.hasPermissionLevel(4)) {
                     playerList.add(e);
-                }
+                //}
             }
             needRange = false;
         }
@@ -44,7 +44,7 @@ public class MessageSender {
                 default -> range;
             };
 
-            playerList = PlayerLookup.around(sender.getWorld(), sender.getPos(), range);
+            playerList = PlayerLookup.around(sender.getEntityWorld(), sender.getEntityPos(), range);
         }
 
         sender.sendMessage(messageBuilder.getHandledMessage());

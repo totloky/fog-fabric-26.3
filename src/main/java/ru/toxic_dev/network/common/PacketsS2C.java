@@ -27,8 +27,8 @@ public class PacketsS2C {
     }
 
 
-    public static void sendQueueForward(List<ServerPlayerEntity> playersList, UUID encounterUUID, int entity) {
-        QueueForwardEncounterEntityS2C payload = new QueueForwardEncounterEntityS2C(encounterUUID, entity);
+    public static void sendQueueForward(List<ServerPlayerEntity> playersList, UUID encounterUUID, UUID entityUuid) {
+        QueueForwardEncounterEntityS2C payload = new QueueForwardEncounterEntityS2C(encounterUUID, entityUuid);
 
         for (ServerPlayerEntity p: playersList) {
             ServerPlayNetworking.send(p, payload);
@@ -36,8 +36,8 @@ public class PacketsS2C {
     }
 
 
-    public static void sendQueueBackward(List<ServerPlayerEntity> playersList, UUID encounterUUID, int entity) {
-        QueueBackwardEncounterEntityS2C payload = new QueueBackwardEncounterEntityS2C(encounterUUID, entity);
+    public static void sendQueueBackward(List<ServerPlayerEntity> playersList, UUID encounterUUID, UUID entityUuid) {
+        QueueBackwardEncounterEntityS2C payload = new QueueBackwardEncounterEntityS2C(encounterUUID, entityUuid);
 
         for (ServerPlayerEntity p: playersList) {
             ServerPlayNetworking.send(p, payload);
@@ -84,6 +84,14 @@ public class PacketsS2C {
 
 
     public static void registerPayloadsS() {
+        PayloadTypeRegistry.playS2C().register(EncounterContentPayloadS2C.ID, EncounterContentPayloadS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(EncounterEndPayloadS2C.ID, EncounterEndPayloadS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(EncounterEntityListPayloadS2C.ID, EncounterEntityListPayloadS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(EncounterStartPayloadS2C.ID, EncounterStartPayloadS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(PlayerFRSAttributesPayloadS2C.ID, PlayerFRSAttributesPayloadS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(QueueForwardEncounterEntityS2C.ID, QueueForwardEncounterEntityS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(QueueBackwardEncounterEntityS2C.ID, QueueBackwardEncounterEntityS2C.CODEC);
+
         PayloadTypeRegistry.playC2S().register(AddEntitiesToEncounterPayloadC2S.ID, AddEntitiesToEncounterPayloadC2S.CODEC);
         PayloadTypeRegistry.playC2S().register(ChatMessagePayloadC2S.ID, ChatMessagePayloadC2S.CODEC);
         PayloadTypeRegistry.playC2S().register(CreateEncounterPayloadC2S.ID, CreateEncounterPayloadC2S.CODEC);

@@ -1,5 +1,6 @@
 package ru.toxic_dev.ttrpg.encounter;
 
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import ru.toxic_dev.network.common.PacketsS2C;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
@@ -11,46 +12,46 @@ import static ru.toxic_dev.FRS.ENCOUNTER_STORAGE;
 
 public class EncounterServer implements Encounter {
     public boolean inProgress = false;
-    public ArrayList<ServerEncounterEntityImage> encounterEntities;
+    public ArrayList<EncounterEntityImage> encounterEntities;
     public List<ServerPlayerEntity> encounterPlayers;
     public UUID encounterUUID;
     public List<ServerPlayerEntity> gmList;
+    public MinecraftServer server;
 
-    public EncounterServer(ServerPlayerEntity gm) {
+    public EncounterServer(MinecraftServer server, ServerPlayerEntity gm) {
         this.encounterEntities = new ArrayList<>();
         this.gmList = new ArrayList<>();
         this.gmList.add(gm);
+        this.server = server;
     }
 
     public void nextTurn() {
-        ServerEncounterEntityImage entity = this.encounterEntities.removeFirst();
+        EncounterEntityImage entity = this.encounterEntities.removeFirst();
         this.encounterEntities.addLast(entity);
-        PacketsS2C.sendEncounterContent(this, formRecipientsList());
+        PacketsS2C.sendEncounterContent(this, getRecipients());
     }
 
     public void startEncounter() {
         this.inProgress = true;
-        for (ServerPlayerEntity player: formRecipientsList()) {
+        for (ServerPlayerEntity player: getRecipients()) {
             FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(player);
             attributesContainer.setEncounterActive(true);
             PlayerFrsAttributesAccessor.setAttributes(player, attributesContainer);
         }
     }
 
-    public void addImages(List<ServerEncounterEntityImage> entities) {
+    public void addImages(List<EncounterEntityImage> entities) {
         this.encounterEntities.addAll(entities);
-/*        this.encounterPlayers = encounterEntities.stream()
-                .filter(e -> e instanceof ServerPlayerEntity)
-                .map(e -> ServerWorld.)
-                .toList();*/
+        refillEncounterPlayers();
     }
 
-    public void removeImages(List<ServerEncounterEntityImage> entities) {
-        this.encounterEntities.removeAll(entities);
-/*        this.encounterPlayers = encounterEntities.stream()
-                .filter(e -> e instanceof ServerPlayerEntity)
-                .map(e -> (ServerPlayerEntity) e)
-                .toList();*/
+    public void removeImages(List<UUID> entitiesUuidList) {
+        List<EncounterEntityImage> foundedImages = encounterEntities.stream()
+                .filter(entity -> entitiesUuidList.contains(entity.getEntityUuid()))
+                .toList();
+
+        this.encounterEntities.removeAll(foundedImages);
+        refillEncounterPlayers();
     }
 
 
@@ -68,7 +69,7 @@ public class EncounterServer implements Encounter {
     public void action() {
     }
 
-    public List<ServerPlayerEntity> formRecipientsList() {
+    public List<ServerPlayerEntity> getRecipients() {
         List<ServerPlayerEntity> recipientsList = new ArrayList<>();
         if (encounterPlayers != null) {
             recipientsList.addAll(encounterPlayers);
@@ -79,8 +80,14 @@ public class EncounterServer implements Encounter {
                 if (!recipientsList.contains(e)) recipientsList.add(e);
             }
         }
-
         return recipientsList;
+    }
+
+    private void refillEncounterPlayers() {
+        this.encounterPlayers = encounterEntities.stream()
+                .filter(e -> e.entityType.equals(EncounterEntityTypes.PLAYER))
+                .map(e -> server.getPlayerManager().getPlayer(e.getEntityUuid()))
+                .toList();
     }
 
     public void setEncounterUUID(UUID uuid) {
@@ -94,21 +101,11 @@ public class EncounterServer implements Encounter {
     public void refillEncounterEntities(List<ServerEncounterEntityImage> encounterEntities) {
         this.encounterEntities.clear();
         this.encounterEntities.addAll(encounterEntities);
-
-/*        this.encounterPlayers = encounterEntities.stream()
-                .filter(e -> e.entityType.equals(EncounterEntityTypes.PLAYER))
-                .map(e -> (ServerPlayerEntity) e)
-                .toList();*/
+        refillEncounterPlayers();
     }
 
-    public List<ServerEncounterEntityImage> getServerEncounterEntitiesImages() {
-        return this.encounterEntities.stream().toList();
-    }
-
-    public List<EncounterEntityImage> getEncounterEntitiesImages() {
-        return this.encounterEntities.stream()
-                .map(EncounterEntityImage.class::cast)
-                .toList();
+    public ArrayList<EncounterEntityImage> getEncounterEntitiesImages() {
+        return this.encounterEntities;
     }
 
     public List<ServerPlayerEntity> getEncounterPlayers() {

@@ -1,7 +1,6 @@
 package ru.toxic_dev.network;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.entity.Entity;
 import ru.toxic_dev.FRSClient;
 import ru.toxic_dev.gui.EncounterScreen;
 import ru.toxic_dev.gui.EncountersListScreen;
@@ -48,9 +47,6 @@ public class ClientPacketHandler {
                             }
                         }
                         FRSClient.CLIENT_ENCOUNTERS.get(encounterUUID).refillEncounterEntities(entityImages);
-                        if (context.client().currentScreen instanceof EncounterScreen) {
-                            ((EncounterScreen) context.client().currentScreen).addButtonsToScrollWidget();
-                        }
                     }
                 }));
 
@@ -72,6 +68,7 @@ public class ClientPacketHandler {
                     FRSClient.CLIENT_ENCOUNTERS.get(payload.encounterUUID()).setInProgress(true);
                     FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(context.player());
                     attributesContainer.setEncounterActive(true);
+                    attributesContainer.setEncounter(payload.encounterUUID());
                     PlayerFrsAttributesAccessor.setAttributes(context.player(), attributesContainer);
                 }));
 
@@ -102,19 +99,15 @@ public class ClientPacketHandler {
 
         ClientPlayNetworking.registerGlobalReceiver(QueueForwardEncounterEntityS2C.ID,
                 (payload, context) -> context.client().execute(() -> {
-                    FRSClient.CLIENT_ENCOUNTERS.get(payload.encounterUUID()).queueForward(new EncounterEntityImage(context.client().world.getEntityById(payload.entityId())));
-                    if (context.client().currentScreen instanceof EncounterScreen) {
-                        ((EncounterScreen) context.client().currentScreen).addButtonsToScrollWidget();
-                    }
+                    EncounterClient encounter = FRSClient.CLIENT_ENCOUNTERS.get(payload.encounterUuid());
+                    encounter.queueForward(payload.entityUuid());
                 }));
 
 
         ClientPlayNetworking.registerGlobalReceiver(QueueForwardEncounterEntityS2C.ID,
                 (payload, context) -> context.client().execute(() -> {
-                    FRSClient.CLIENT_ENCOUNTERS.get(payload.encounterUUID()).queueBackward(new EncounterEntityImage(context.client().world.getEntityById(payload.entityId())));
-                    if (context.client().currentScreen instanceof EncounterScreen) {
-                        ((EncounterScreen) context.client().currentScreen).addButtonsToScrollWidget();
-                    }
+                    EncounterClient encounter = FRSClient.CLIENT_ENCOUNTERS.get(payload.encounterUuid());
+                    encounter.queueBackward(payload.entityUuid());
                 }));
     }
 }

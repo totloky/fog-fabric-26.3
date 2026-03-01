@@ -6,10 +6,15 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.texture.PlayerSkinProvider;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
+import ru.toxic_dev.FRSClient;
+import ru.toxic_dev.ttrpg.EncounterClient;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
 import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
+import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
+import ru.toxic_dev.ttrpg.encounter.EncounterEntityTypes;
 
 @Environment(EnvType.CLIENT)
 public class EncounterBarHud {
@@ -24,19 +29,47 @@ public class EncounterBarHud {
     private static void renderCustomHud(DrawContext context) {
         PlayerEntity player = MinecraftClient.getInstance().player;
         FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(player);
+        EncounterClient encounter = FRSClient.CLIENT_ENCOUNTERS.get(attributesContainer.getEncounter());
+
+        if (encounter == null) {
+            return;
+        }
+
         if (!attributesContainer.isEncounterActive()) {
             return;
         }
 
         int width = context.getScaledWindowWidth();
-        int height = context.getScaledWindowHeight();
 
-        context.drawTexture(RenderPipelines.GUI_TEXTURED, HUD, width/2 - 128, 5, 4, 5, 248, 37, 256, 256);
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, HUD, width/2 - 128, 5, 4, 5, 240, 34, 256, 256);
 
         int startX = width/2 - 124;
+
         for (int i = 0; i <= 8; i++) {
-            context.drawTexture(RenderPipelines.GUI_TEXTURED, HUD, startX, 14, 11, 81, 20, 19, 256, 256);
+            context.drawTexture(RenderPipelines.GUI_TEXTURED, HUD, startX, 14, 11, 81, 18, 18, 256, 256);
+            int imageIndex = encounter.encounterEntities.size()-1 >= i ? i : i % (encounter.encounterEntities.size());
+
+            EncounterEntityImage image = encounter.encounterEntities.get(imageIndex);
+            if (image.getEntityType().equals(EncounterEntityTypes.PLAYER)) {
+                MinecraftClient.getInstance().world.getEntity(image.getEntityUuid());
+                renderPlayerHead(context, player, startX + 1, 15, 8);
+            }
+
+            if (i == 8 && encounter.encounterEntities.size() > 9) {
+                context.drawTexture(RenderPipelines.GUI_TEXTURED, HUD, startX+1, 15, 11, 44, 16, 16, 256, 256);
+                return;
+            }
             startX += 26;
         }
+    }
+
+    public static void renderPlayerHead(DrawContext context, PlayerEntity player, int x, int y, int size) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        PlayerSkinProvider skinProvider = client.getSkinProvider();
+
+        skinProvider.fetchSkinTextures(player.getGameProfile()).thenAccept(optional -> optional.ifPresent(skin -> {
+            Identifier headTexture = skin.body().texturePath();
+            context.drawTexture(RenderPipelines.GUI_TEXTURED, headTexture, x, y, size, size, 16, 16, 8, 8, 64, 64);
+        }));
     }
 }
