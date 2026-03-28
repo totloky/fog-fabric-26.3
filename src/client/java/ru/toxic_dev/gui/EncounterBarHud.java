@@ -7,6 +7,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.texture.PlayerSkinProvider;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
 import ru.toxic_dev.FRSClient;
@@ -31,11 +32,7 @@ public class EncounterBarHud {
         FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(player);
         EncounterClient encounter = FRSClient.CLIENT_ENCOUNTERS.get(attributesContainer.getEncounter());
 
-        if (encounter == null) {
-            return;
-        }
-
-        if (!attributesContainer.isEncounterActive()) {
+        if (encounter == null || !attributesContainer.isEncounterInProgress()) {
             return;
         }
 
@@ -47,15 +44,17 @@ public class EncounterBarHud {
 
         for (int i = 0; i <= 8; i++) {
             context.drawTexture(RenderPipelines.GUI_TEXTURED, HUD, startX, 14, 11, 81, 18, 18, 256, 256);
-            int imageIndex = encounter.encounterEntities.size()-1 >= i ? i : i % (encounter.encounterEntities.size());
+            int imageIndex = encounter.getEncounterEntitiesImages().size()-1 >= i ? i : i % (encounter.getEncounterEntitiesImages().size());
 
-            EncounterEntityImage image = encounter.encounterEntities.get(imageIndex);
+            EncounterEntityImage image = encounter.getEncounterEntitiesImages().get(imageIndex);
             if (image.getEntityType().equals(EncounterEntityTypes.PLAYER)) {
-                MinecraftClient.getInstance().world.getEntity(image.getEntityUuid());
-                renderPlayerHead(context, player, startX + 1, 15, 8);
+                Entity p = MinecraftClient.getInstance().world.getEntity(image.getEntityUuid());
+                if (p instanceof PlayerEntity) {
+                    renderPlayerHead(context, (PlayerEntity) p, startX + 1, 15, 8);
+                }
             }
 
-            if (i == 8 && encounter.encounterEntities.size() > 9) {
+            if (i == 8 && encounter.getEncounterEntitiesImages().size() > 9) {
                 context.drawTexture(RenderPipelines.GUI_TEXTURED, HUD, startX+1, 15, 11, 44, 16, 16, 256, 256);
                 return;
             }

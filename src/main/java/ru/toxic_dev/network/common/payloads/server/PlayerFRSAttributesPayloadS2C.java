@@ -31,7 +31,7 @@ public record PlayerFRSAttributesPayloadS2C(FrsAttributesContainer container) im
                         buf.writeInt(payload.container.getPrimaryActions());
                         buf.writeInt(payload.container.getSecondaryActions());
 
-                        buf.writeBoolean(payload.container.isEncounterActive());
+                        buf.writeBoolean(payload.container.isEncounterInProgress());
                         Optional<UUID> uuidOptional = Optional.ofNullable(payload.container.getEncounter());
                         buf.writeBoolean(uuidOptional.isPresent());
                         uuidOptional.ifPresent(buf::writeUuid);

@@ -1,7 +1,9 @@
 package ru.toxic_dev.network.common;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.command.DefaultPermissions;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.MutableText;
 import net.minecraft.util.Formatting;
@@ -13,6 +15,8 @@ import ru.toxic_dev.chat.RollMessageBuilder;
 import ru.toxic_dev.chat.enums.ChatChannels;
 import ru.toxic_dev.chat.enums.ChatVolume;
 import ru.toxic_dev.network.common.payloads.client.*;
+import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
+import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 import ru.toxic_dev.ttrpg.encounter.EncounterServer;
 import ru.toxic_dev.ttrpg.Stats;
@@ -59,9 +63,11 @@ public class ServerPacketHandler {
         //draw up entityList
         ServerPlayNetworking.registerGlobalReceiver(DrawUpEntityListPayloadC2S.ID, (payload, context) -> {
             UUID encounterUUID = payload.encounterUUID();
-            int radius = payload.radius();
-
             EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(encounterUUID);
+
+            if (!encounter.getGmUuidList().contains(context.player().getUuid())) return;
+
+            int radius = payload.radius();
             List<EncounterEntityImage> actualEntities = encounter.getEncounterEntitiesImages();
 
             Set<Integer> actualEntityIds = actualEntities.stream()
@@ -86,13 +92,18 @@ public class ServerPacketHandler {
         ServerPlayNetworking.registerGlobalReceiver(DrawUpEncounterListPayloadC2S.ID,
                 (payload, context) -> {
                     UUID encounterUUID = payload.encounterUUID();
+                    EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(encounterUUID);
+
+                    if (!encounter.getGmUuidList().contains(context.player().getUuid())) return;
+
+                    encounter.unmarkPlayers(encounter.getEncounterPlayers());
+
                     int radius = payload.radius();
                     List<Entity> nearbyEntities = EncounterUtil.getPlayersAndMobsServer(context.player(), radius);
                     List<ServerEncounterEntityImage> images = nearbyEntities.stream()
                             .map(ServerEncounterEntityImage::new)
                             .toList();
 
-                    EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(encounterUUID);
                     encounter.refillEncounterEntities(images);
                     PacketsS2C.sendEncounterContent(encounter, encounter.getRecipients());
                 });
@@ -101,38 +112,51 @@ public class ServerPacketHandler {
         ServerPlayNetworking.registerGlobalReceiver(AddEntitiesToEncounterPayloadC2S.ID,
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
-                    EncounterServer encounterServer = FRS.ENCOUNTER_STORAGE.get(uuid);
+                    EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
+
+                    if (!encounter.getGmUuidList().contains(context.player().getUuid())) return;
 
                     List<UUID> entitiesUuidsList = payload.entityUuidsList();
                     ArrayList<EncounterEntityImage> images = new ArrayList<>();
 
                     for (UUID entitieUuid: entitiesUuidsList) {
-                        images.add(new EncounterEntityImage(context.player().getEntityWorld().getEntity(entitieUuid)));
+                        Entity entity = context.player().getEntityWorld().getEntity(entitieUuid);
+                        if (entity instanceof ServerPlayerEntity) {
+                            FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes((ServerPlayerEntity) entity);
+                            if (attributesContainer.getEncounter() == null) {
+                                encounter.markPlayer((ServerPlayerEntity) entity);
+                                images.add(new EncounterEntityImage(entity));
+                            }
+                        } else {
+                            images.add(new EncounterEntityImage(entity));
+                        }
                     }
 
-                    encounterServer.addImages(images);
-                    PacketsS2C.sendEncounterContent(encounterServer, encounterServer.getRecipients());
+                    encounter.addImages(images);
+                    PacketsS2C.sendEncounterContent(encounter, encounter.getRecipients());
                 });
 
 
         ServerPlayNetworking.registerGlobalReceiver(CreateEncounterPayloadC2S.ID,
                 (payload, context) -> {
-                    UUID uuid = UUID.randomUUID();
-                    EncounterServer encounter = new EncounterServer(context.server(), context.player());
-                    encounter.setEncounterUUID(uuid);
-                    FRS.ENCOUNTER_STORAGE.put(uuid, encounter);
-                    PacketsS2C.sendEncounterContent(
-                            encounter,
-                            encounter.getRecipients());
+                    if (context.player().getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS)) {
+                        UUID uuid = UUID.randomUUID();
+                        EncounterServer encounter = new EncounterServer(context.server(), context.player());
+                        encounter.setEncounterUUID(uuid);
+                        FRS.ENCOUNTER_STORAGE.put(uuid, encounter);
+                        PacketsS2C.sendEncounterContent(
+                                encounter,
+                                encounter.getRecipients());
+                    }
                 });
 
 
         ServerPlayNetworking.registerGlobalReceiver(QueueForwardEncounterEntityPayloadC2S.ID,
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
-                    EncounterEntityImage image = new EncounterEntityImage(context.player().getEntityWorld().getEntity(payload.entityUuid()));
                     EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
-                    encounter.queueForward(image.getEntityUuid());
+                    if (!encounter.getGmUuidList().contains(context.player().getUuid())) return;
+                    encounter.queueForward(payload.entityUuid());
                     List<ServerPlayerEntity> recipients = encounter.getRecipients();
                     recipients.remove(context.player());
                     PacketsS2C.sendQueueForward(recipients, uuid, payload.entityUuid());
@@ -142,9 +166,9 @@ public class ServerPacketHandler {
         ServerPlayNetworking.registerGlobalReceiver(QueueBackwardEncounterEntityPayloadC2S.ID,
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
-                    EncounterEntityImage image = new EncounterEntityImage(context.player().getEntityWorld().getEntity(payload.entityUuid()));
                     EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
-                    encounter.queueBackward(image.getEntityUuid());
+                    if (!encounter.getGmUuidList().contains(context.player().getUuid())) return;
+                    encounter.queueBackward(payload.entityUuid());
                     List<ServerPlayerEntity> recipients = encounter.getRecipients();
                     recipients.remove(context.player());
                     PacketsS2C.sendQueueBackward(recipients, uuid, payload.entityUuid());
@@ -154,26 +178,36 @@ public class ServerPacketHandler {
         ServerPlayNetworking.registerGlobalReceiver(RemoveEncounterEntitiesPayloadC2S.ID,
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
-                    EncounterServer encounterServer = FRS.ENCOUNTER_STORAGE.get(uuid);
+                    EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
+                    if (!encounter.getGmUuidList().contains(context.player().getUuid()) && !context.player().getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS)) return;
                     List<UUID> entitiesUuidsList = payload.entityUuidsList();
-                    encounterServer.removeImages(entitiesUuidsList);
-                    PacketsS2C.sendEncounterContent(encounterServer, encounterServer.getRecipients());
+                    List<ServerPlayerEntity> recipientsList = context.server().getPlayerManager().getPlayerList().stream()
+                            .filter(player -> entitiesUuidsList.contains(player.getUuid()))
+                            .toList();
+
+                    encounter.removeImages(entitiesUuidsList);
+                    PacketsS2C.sendEncounterContent(encounter, encounter.getRecipients());
+                    PacketsS2C.sendEncounterEnd(recipientsList, encounter.getEncounterUUID());
                 });
 
 
         ServerPlayNetworking.registerGlobalReceiver(StartEncounterPayloadC2S.ID,
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
-                    EncounterServer encounterServer = FRS.ENCOUNTER_STORAGE.get(uuid);
-                    encounterServer.startEncounter();
-                    PacketsS2C.sendEncounterStart(encounterServer.getRecipients(), uuid);
+                    EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
+                    if (!encounter.getGmUuidList().contains(context.player().getUuid())) return;
+                    encounter.startEncounter();
+                    PacketsS2C.sendEncounterStart(encounter.getRecipients(), uuid);
                 });
 
 
         ServerPlayNetworking.registerGlobalReceiver(NextTurnEncounterPayloadC2S.ID,
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
-                    FRS.ENCOUNTER_STORAGE.get(uuid).nextTurn();
+                    EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
+                    if (!encounter.whoseTurnItIs().equals(context.player().getUuid())
+                            && !encounter.getGmUuidList().contains(context.player().getUuid())) return;
+                    encounter.nextTurn();
                 });
 
 
@@ -181,6 +215,8 @@ public class ServerPacketHandler {
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
                     EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
+                    if (!encounter.getGmUuidList().contains(context.player().getUuid()) &&
+                            !context.player().getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS)) return;
                     encounter.endEncounter();
                     PacketsS2C.sendEncounterEnd(encounter.getRecipients(), encounter.getEncounterUUID());
                 });

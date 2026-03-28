@@ -22,7 +22,7 @@ public class FrsAttributesContainer {
     private int secondaryActions;
 
     private UUID encounter;
-    private boolean isEncounterActive;
+    private boolean isEncounterInProgress;
 
     public static FrsAttributesContainer.Builder builder() {
         return new FrsAttributesContainer.Builder();
@@ -50,7 +50,7 @@ public class FrsAttributesContainer {
         this.maxMana = maxMana;
 
         this.encounter = encounter;
-        this.isEncounterActive = isEncounterActive;
+        this.isEncounterInProgress = isEncounterActive;
     }
 
     public FrsAttributesContainer() {
@@ -172,11 +172,11 @@ public class FrsAttributesContainer {
         this.encounter = encounter;
     }
 
-    public boolean isEncounterActive() {
-        return isEncounterActive;
+    public boolean isEncounterInProgress() {
+        return this.isEncounterInProgress;
     }
-    public void setEncounterActive(boolean encounterActive) {
-        isEncounterActive = encounterActive;
+    public void setEncounterInProgress(boolean encounterInProgress) {
+        this.isEncounterInProgress = encounterInProgress;
     }
 
     public int getStatValue(Stats stat) {

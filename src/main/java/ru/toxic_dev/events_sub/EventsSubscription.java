@@ -1,17 +1,22 @@
 package ru.toxic_dev.events_sub;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.command.DefaultPermissions;
 import net.minecraft.server.network.ServerPlayerEntity;
+import ru.toxic_dev.FRS;
 import ru.toxic_dev.network.common.PacketsS2C;
 import ru.toxic_dev.network.common.sql.SQLConnection;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
 import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
 import ru.toxic_dev.ttrpg.Stats;
+import ru.toxic_dev.ttrpg.encounter.EncounterServer;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class EventsSubscription {
     public static void subscribe() {
@@ -22,6 +27,12 @@ public class EventsSubscription {
     public static void subscribeJoinEvent() {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayerEntity player = handler.player;
+            if (player.getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS)) {
+                for (EncounterServer encounter: FRS.ENCOUNTER_STORAGE.values()) {
+                    PacketsS2C.sendEncounterContent(encounter, player);
+                }
+            }
+
 
             try (Connection connection = SQLConnection.getConnection();
                 PreparedStatement preparedStatement = connection.prepareStatement(
@@ -38,7 +49,6 @@ public class EventsSubscription {
                        attributesContainer.setConstitution(resultSet.getInt(Stats.CONSTITUTION.getDataBaseColumn()));
                        attributesContainer.setMind(resultSet.getInt(Stats.MIND.getDataBaseColumn()));
                        attributesContainer.setSpirit(resultSet.getInt(Stats.SPIRIT.getDataBaseColumn()));
-                       attributesContainer.setEncounter(null);
 
                        attributesContainer.setHealth(35);
                        attributesContainer.setMaxHealth(resultSet.getInt(Stats.MAX_HEALTH.getDataBaseColumn()));
@@ -51,6 +61,7 @@ public class EventsSubscription {
                        PlayerFrsAttributesAccessor.setAttributes(player, attributesContainer);
 
                        PacketsS2C.sendPlayerContainer(attributesContainer, player);
+                       PacketsS2C.sendPlayerRole(player);
                     }
                 }
             } catch (SQLException e) {
@@ -61,6 +72,12 @@ public class EventsSubscription {
 
     public static void subscribeDisconnectEvent() {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            ServerPlayerEntity player = handler.getPlayer();
+            FrsAttributesContainer container = PlayerFrsAttributesAccessor.getAttributes(player);
+            if (container.getEncounter() != null) {
+                FRS.ENCOUNTER_STORAGE.get(container.getEncounter()).notifyAboutPlayerDisconnect(player);
+            }
+
             /*try (Connection connection = SQLConnection.getConnection();
                  PreparedStatement preparedStatement = connection.prepareStatement(
                          "UPDATE public.stats SET current_mana = ?, current_hp = ? WHERE player = ?")) {

@@ -17,8 +17,8 @@ public abstract class FrsScrollableWidget extends ScrollableWidget {
     private static final Identifier ASSETS = Identifier.of("frs:gui/textures/common_assets.png");
     private final List<ButtonWidget> buttons = new ArrayList<>();
 
-    public FrsScrollableWidget(int i, int j, int k, int l, Text text) {
-        super(i, j, k, l, text);
+    public FrsScrollableWidget(int x, int y, int width, int height, Text text) {
+        super(x, y, width, height, text);
     }
 
     public void addButton(ButtonWidget button) {

@@ -18,8 +18,6 @@ public interface Encounter {
         if (image.isPresent()) {
             int entityIndex = getEncounterEntitiesImages().indexOf(image.get());
             swapElements(entityIndex, entityIndex-1);
-        } else {
-            System.out.println("Не найден.");
         }
     }
 
@@ -33,6 +31,10 @@ public interface Encounter {
             int entityIndex = getEncounterEntitiesImages().indexOf(image.get());
             swapElements(entityIndex, entityIndex+1);
         }
+    }
+
+    default UUID whoseTurnItIs() {
+        return getEncounterEntitiesImages().getFirst().getEntityUuid();
     }
 
     default void swapElements(int index1, int index2) {

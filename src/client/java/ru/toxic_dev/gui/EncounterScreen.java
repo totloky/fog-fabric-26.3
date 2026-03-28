@@ -11,6 +11,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import ru.toxic_dev.FRSClient;
 import ru.toxic_dev.gui.enums.ButtonIcons;
 import ru.toxic_dev.gui.enums.ButtonSizes;
 import ru.toxic_dev.gui.utils.FrsButtonWidget;
@@ -24,15 +25,16 @@ import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 @Environment(EnvType.CLIENT)
 public class EncounterScreen extends Screen {
 
     private final TextRenderer textRenderer;
     private static final Identifier BACKGROUND = Identifier.of("frs:gui/textures/encounter.png");
-    EncounterClient encounterClient;
+    private final EncounterClient encounterClient;
     List<EncounterEntityImage> encounterEntityImages;
-    private boolean isPlayerGM = true;
+    private boolean isPlayerGM;
     private ButtonWidget buttonStart;
     private ButtonWidget buttonStop;
     private ButtonWidget buttonClose;
@@ -53,24 +55,27 @@ public class EncounterScreen extends Screen {
     public EncounterScreen(EncounterClient encounterClient) {
         super(Text.literal("Encounter"));
         this.encounterClient = encounterClient;
+        this.isPlayerGM = encounterClient.isPlayerGM();
         this.textRenderer = MinecraftClient.getInstance().textRenderer;
     }
 
     @Override
     protected void init() {
         buttonStart = ButtonWidget.builder(Text.literal(""), button -> {
-                    PacketsC2S.startEncounterC2S(encounterClient.getEncounterUUID());
-                    remove(buttonStart);
-                    remove(buttonRefill);
-                    remove(buttonRoll);
-                    addSelectableChild(buttonStop);
-                    addSelectableChild(buttonEndTurn);
+                    if (isPlayerGM) {
+                        PacketsC2S.startEncounterC2S(encounterClient.getEncounterUUID());
+                        remove(buttonStart);
+                        remove(buttonRefill);
+                        remove(buttonRoll);
+                        addSelectableChild(buttonStop);
+                        addSelectableChild(buttonEndTurn);
+                    }
                 })
                 .dimensions(width/2 + 54, height/2 + 51, 64, 32)
                 .build();
 
         buttonStop = ButtonWidget.builder(Text.literal(""), button -> {
-                    if (encounterClient != null) {
+                    if (encounterClient != null && isPlayerGM) {
                         PacketsC2S.endEncounterC2S(this.encounterClient.getEncounterUUID());
                         this.close();
                     }
@@ -116,11 +121,13 @@ public class EncounterScreen extends Screen {
         buttonEndTurn = new FrsButtonWidget(
                 width/2 - 118,
                 height/2 + 51,
-                152,
+                determinateTurnButtonWidth(),
                 32,
                 Text.literal(""),
                 button -> {
-                    PacketsC2S.nextTurnEncounterC2S(encounterClient.getEncounterUUID());
+                    if (encounterClient.whoseTurnItIs().equals(client.player.getUuid()) || isPlayerGM) {
+                        PacketsC2S.nextTurnEncounterC2S(encounterClient.getEncounterUUID());
+                    }
                 }
         );
 
@@ -131,7 +138,9 @@ public class EncounterScreen extends Screen {
                 24,
                 Text.literal(""),
                 button -> {
-                    PacketsC2S.removePlayersFromEncounter(encounterClient.getEncounterUUID(), selectedEntityImages.values().stream().toList());
+                    if (isPlayerGM) {
+                        PacketsC2S.removePlayersFromEncounter(encounterClient.getEncounterUUID(), selectedEntityImages.values().stream().toList());
+                    }
                 }
         );
 
@@ -142,9 +151,11 @@ public class EncounterScreen extends Screen {
                 24,
                 Text.literal(""),
                 button -> {
-                    EncounterEntityImage image = selectedEntityImages.values().stream().toList().getFirst();
-                    encounterClient.queueForward(image.getEntityUuid());
-                    PacketsC2S.queueForwardEntity(encounterClient.getEncounterUUID(), image.getEntityUuid());
+                    if (isPlayerGM) {
+                        EncounterEntityImage image = selectedEntityImages.values().stream().toList().getFirst();
+                        encounterClient.queueForward(image.getEntityUuid());
+                        PacketsC2S.queueForwardEntity(encounterClient.getEncounterUUID(), image.getEntityUuid());
+                    }
                 }
         );
 
@@ -155,9 +166,11 @@ public class EncounterScreen extends Screen {
                 24,
                 Text.literal(""),
                 button -> {
-                    EncounterEntityImage image = selectedEntityImages.values().stream().toList().getFirst();
-                    encounterClient.queueBackward(image.getEntityUuid());
-                    PacketsC2S.queueBackwardEntity(encounterClient.getEncounterUUID(), image.getEntityUuid());
+                    if (isPlayerGM) {
+                        EncounterEntityImage image = selectedEntityImages.values().stream().toList().getFirst();
+                        encounterClient.queueBackward(image.getEntityUuid());
+                        PacketsC2S.queueBackwardEntity(encounterClient.getEncounterUUID(), image.getEntityUuid());
+                    }
                 }
         );
 
@@ -172,7 +185,7 @@ public class EncounterScreen extends Screen {
                 for (int i = 0; i < scrollableButtons.size(); i++) {
                     FrsScrollableButtonWidget button = scrollableButtons.get(i);
                     button.drawIcon(context, mouseX, mouseY, delta);
-                    if (i != scrollableButtons.size() - 1) {
+                    if (i != scrollableButtons.size() - 1 || !isPlayerGM) {
                         if (button.isPushed()) {
                             button.drawText(context, textRenderer, button.getMessage().getString(), 29, 180, 0xFFC51C);
                         } else if (button.isMouseOver(mouseX, mouseY + this.getScrollY())) {
@@ -190,7 +203,11 @@ public class EncounterScreen extends Screen {
             @Override
             protected int getContentsHeight() {
                 if (encounterEntityImages != null && encounterEntityImages.size() >= 5) {
-                    return (encounterEntityImages.size()) * 26 + 22;
+                    if (isPlayerGM) {
+                        return (encounterEntityImages.size()) * 26 + 22;
+                    } else {
+                        return (encounterEntityImages.size()) * 26 - 4;
+                    }
                 }
                 return 122;
             }
@@ -198,16 +215,18 @@ public class EncounterScreen extends Screen {
 
 
         addSelectableChild(buttonClose);
-        addSelectableChild(buttonBack);
 
-        if (isPlayerGM) {
-            if (encounterClient.isInProgress()) {
-                addSelectableChild(buttonEndTurn);
-                addSelectableChild(buttonStop);
-            } else {
-                addSelectableChild(buttonRefill);
-                addSelectableChild(buttonRoll);
-                addSelectableChild(buttonStart);
+        if (isPlayerGM || FRSClient.PERMISSION_LEVEL > 2) {
+            addSelectableChild(buttonBack);
+            if (isPlayerGM) {
+                if (encounterClient.isInProgress()) {
+                    addSelectableChild(buttonEndTurn);
+                    addSelectableChild(buttonStop);
+                } else {
+                    addSelectableChild(buttonRefill);
+                    addSelectableChild(buttonRoll);
+                    addSelectableChild(buttonStart);
+                }
             }
         } else {
             if (encounterClient.isInProgress()) {
@@ -245,7 +264,6 @@ public class EncounterScreen extends Screen {
 
         scrollableWidget.clearButtons();
         scrollableButtons.clear();
-        //selectedEntityImages.clear();
 
         if (encounterEntityImages != null) {
             for (int entityImageIndex = 0; entityImageIndex < encounterEntityImages.size(); entityImageIndex++) {
@@ -258,23 +276,25 @@ public class EncounterScreen extends Screen {
                     scrollableWidget.addButton(widget);
                 } else {
                     FrsScrollableButtonWidget entityImageButton = FrsScrollableButtonWidget.builder(Text.literal(image.getEntityName()), button -> {
-                                if (!selectedEntityImages.containsKey(button)) {
-                                    selectedEntityImages.put(button, image);
-                                } else {
-                                    selectedEntityImages.remove(button);
-                                }
+                                 if (isPlayerGM) {
+                                     if (!selectedEntityImages.containsKey(button)) {
+                                         selectedEntityImages.put(button, image);
+                                     } else {
+                                         selectedEntityImages.remove(button);
+                                     }
 
-                                remove(buttonRemove);
-                                remove(buttonQueueForward);
-                                remove(buttonQueueBackward);
-                                if (!selectedEntityImages.isEmpty()) {
-                                    addSelectableChild(buttonRemove);
-                                    if (selectedEntityImages.size() == 1) {
-                                        addSelectableChild(buttonQueueForward);
-                                        addSelectableChild(buttonQueueBackward);
-                                    }
-                                }
-                            })
+                                     remove(buttonRemove);
+                                     remove(buttonQueueForward);
+                                     remove(buttonQueueBackward);
+                                     if (!selectedEntityImages.isEmpty()) {
+                                         addSelectableChild(buttonRemove);
+                                         if (selectedEntityImages.size() == 1) {
+                                             addSelectableChild(buttonQueueForward);
+                                             addSelectableChild(buttonQueueBackward);
+                                         }
+                                     }
+                                 }
+                             })
                             .dimensions(scrollableWidget.getX() + 1, scrollableWidget.getY() + 1 + entityImageIndex * 26, 217, 24)
                             .texture(BACKGROUND)
                             .availableStatus(true, true)
@@ -297,22 +317,25 @@ public class EncounterScreen extends Screen {
             }
         }
 
-        int addButtonY = scrollableWidget.getY() + (encounterEntityImages != null ? encounterEntityImages.size() * 26 + 1 : 1);
-        FrsScrollableButtonWidget addButton = FrsScrollableButtonWidget.builder(Text.literal(""), button -> {
-                    this.client.setScreen(new PlayerPickUpScreen(this.encounterClient));
-                })
-                .dimensions(scrollableWidget.getX() + 1, addButtonY, 217, 24)
-                .texture(BACKGROUND)
-                .availableStatus(false, false)
-                .canvas(512, 256)
-                .textureSize(217, 24)
-                .texturePosition(273, 68, 0, 0, 0, 0)
-                .motherWidget(this.scrollableWidget)
-                .icon(ButtonIcons.PLUS)
-                .build();
+        if (isPlayerGM) {
+            int addButtonY = scrollableWidget.getY() + (encounterEntityImages != null ? encounterEntityImages.size() * 26 + 1 : 1);
+            FrsScrollableButtonWidget addButton = FrsScrollableButtonWidget.builder(Text.literal(""), button -> {
+                        if (isPlayerGM) this.client.setScreen(new PlayerPickUpScreen(this.encounterClient));
+                    })
+                    .dimensions(scrollableWidget.getX() + 1, addButtonY, 217, 24)
+                    .texture(BACKGROUND)
+                    .availableStatus(false, false)
+                    .canvas(512, 256)
+                    .textureSize(217, 24)
+                    .texturePosition(273, 68, 0, 0, 0, 0)
+                    .motherWidget(this.scrollableWidget)
+                    .icon(ButtonIcons.PLUS)
+                    .build();
 
-        scrollableButtons.add(addButton);
-        scrollableWidget.addButton(addButton);
+
+            scrollableButtons.add(addButton);
+            scrollableWidget.addButton(addButton);
+        }
     }
 
 
@@ -324,7 +347,6 @@ public class EncounterScreen extends Screen {
         this.scrollableWidget.drawScrollbar(context, mouseX, mouseY);
 
         drawCloseButton(context, buttonClose, mouseX, mouseY);
-        drawBackButton(context, buttonBack, mouseX, mouseY);
 
         if (!selectedEntityImages.isEmpty()) {
             drawRemoveButton(context, buttonRemove, mouseX, mouseY);
@@ -334,14 +356,17 @@ public class EncounterScreen extends Screen {
             }
         }
 
-        if (isPlayerGM) {
-            if (encounterClient.isInProgress()) {
-                drawStopButton(context, buttonStop, mouseX, mouseY);
-                drawEndTurnButton(context, buttonEndTurn, mouseX, mouseY);
-            } else {
-                drawRefillButton(context, buttonRefill, mouseX, mouseY);
-                drawRollButton(context, buttonRoll, mouseX, mouseY);
-                drawStartButton(context, buttonStart, mouseX, mouseY);
+        if (isPlayerGM || FRSClient.PERMISSION_LEVEL > 2) {
+            drawBackButton(context, buttonBack, mouseX, mouseY);
+            if (isPlayerGM) {
+                if (encounterClient.isInProgress()) {
+                    drawStopButton(context, buttonStop, mouseX, mouseY);
+                    drawEndTurnButton(context, buttonEndTurn, mouseX, mouseY);
+                } else {
+                    drawRefillButton(context, buttonRefill, mouseX, mouseY);
+                    drawRollButton(context, buttonRoll, mouseX, mouseY);
+                    drawStartButton(context, buttonStart, mouseX, mouseY);
+                }
             }
         } else {
             drawEndTurnButton(context, buttonEndTurn, mouseX, mouseY);
@@ -377,20 +402,36 @@ public class EncounterScreen extends Screen {
     public void drawEndTurnButton(DrawContext context, FrsButtonWidget widget, int mouseX, int mouseY) {
         if (isPlayerGM) {
             GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonSizes.MEDIUM, widget.isMouseOver(mouseX, mouseY), widget.isPressed());
-            if (!widget.isPressed()) {
+        } else if (encounterClient.whoseTurnItIs().equals(client.player.getUuid())) {
+            GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonSizes.LARGE, widget.isMouseOver(mouseX, mouseY), widget.isPressed());
+        } else {
+            GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonSizes.LARGE, false, false);
+        }
+
+        try {
+            if ((encounterClient.whoseTurnItIs().equals(client.player.getUuid()) || isPlayerGM) && !widget.isPressed()) {
                 context.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND,
                         widget.getX() + GuiUtils.calcMargin(widget.getWidth(), 134),
                         widget.getY() + GuiUtils.calcMargin(widget.getHeight(), 22),
                         317, 144, 134, 22, 512, 256);
-            } else {
+            } else if ((encounterClient.whoseTurnItIs().equals(client.player.getUuid()) || isPlayerGM) && widget.isPressed()) {
                 context.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND,
                         widget.getX() + GuiUtils.calcMargin(widget.getWidth(), 134),
                         widget.getY() + GuiUtils.calcMargin(widget.getHeight(), 22),
                         317, 166, 134, 22, 512, 256);
+            } else {
+                context.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND,
+                        widget.getX() + GuiUtils.calcMargin(widget.getWidth(), 134),
+                        widget.getY() + GuiUtils.calcMargin(widget.getHeight(), 22),
+                        317, 188, 134, 22, 512, 256);
             }
-        } else {
-            GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonSizes.LARGE, widget.isMouseOver(mouseX, mouseY), false);
+        } catch (NoSuchElementException e) {
+            context.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND,
+                    widget.getX() + GuiUtils.calcMargin(widget.getWidth(), 134),
+                    widget.getY() + GuiUtils.calcMargin(widget.getHeight(), 22),
+                    317, 144, 134, 22, 512, 256);
         }
+
     }
 
 
@@ -413,5 +454,14 @@ public class EncounterScreen extends Screen {
 
     private void drawRemoveButton(DrawContext context, ButtonWidget widget, int mouseX, int mouseY) {
         GuiUtils.drawSimpleButton(context, widget.getX(), widget.getY(), 219, 111, widget.getWidth(), widget.getHeight(), false);
+    }
+
+    private int determinateTurnButtonWidth() {
+        if (isPlayerGM) return 152;
+        else return 236;
+    }
+
+    public EncounterClient getEncounterClient() {
+        return encounterClient;
     }
 }

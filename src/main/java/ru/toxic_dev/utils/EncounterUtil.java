@@ -6,10 +6,13 @@ import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Box;
+import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
+import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class EncounterUtil {
     public static List<Entity> getPlayersAndMobsServer(ServerPlayerEntity player, int radius) {
@@ -18,6 +21,15 @@ public class EncounterUtil {
                 player.getEntityPos(),
                 radius
         );
+
+
+        List<Entity> filteredPlayers = nearbyPlayers.stream()
+                .filter(p -> {
+                    FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(p);
+                    return attributesContainer.getEncounter() == null;
+                })
+                .collect(Collectors.toList());
+
 
         List<MobEntity> nearbyMobs = player.getEntityWorld().getEntitiesByClass(
                 MobEntity.class,
@@ -29,7 +41,7 @@ public class EncounterUtil {
         );
 
         List<Entity> targets = new ArrayList<>();
-        targets.addAll(nearbyPlayers);
+        targets.addAll(filteredPlayers);
         targets.addAll(nearbyMobs);
         return targets;
     }

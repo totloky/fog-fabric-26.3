@@ -6,15 +6,19 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.player.PlayerEntity;
 import org.lwjgl.glfw.GLFW;
 import ru.toxic_dev.chat.ClientChatManager;
 import ru.toxic_dev.chat.enums.ChatChannels;
 import ru.toxic_dev.chat.enums.ChatVolume;
 import ru.toxic_dev.gui.CharacterSheetScreen;
 import ru.toxic_dev.gui.EncounterBarHud;
+import ru.toxic_dev.gui.EncounterScreen;
 import ru.toxic_dev.gui.EncountersListScreen;
 import ru.toxic_dev.network.ClientPacketHandler;
 import ru.toxic_dev.ttrpg.EncounterClient;
+import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
+import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
 
 import java.util.LinkedHashMap;
 import java.util.UUID;
@@ -23,6 +27,7 @@ public class FRSClient implements ClientModInitializer {
 
 	public static LinkedHashMap<UUID, EncounterClient> CLIENT_ENCOUNTERS;
 	public static ClientChatManager CLIENT_CHAT_MANAGER;
+	public static int PERMISSION_LEVEL;
 	private static KeyBinding keyBindingO;
 	private static KeyBinding keyBindingB;
 
@@ -75,13 +80,15 @@ public class FRSClient implements ClientModInitializer {
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (keyBindingB.wasPressed()) {
-				client.setScreen(new EncountersListScreen());
-				/*try {
-					Map.Entry<UUID, EncounterClient> firstEntry = CLIENT_ENCOUNTERS.entrySet().iterator().next();
-					client.setScreen(new EncounterScreen(firstEntry.getValue()));
-				} catch (Exception e) {
-					client.setScreen(new EncounterScreen());
-				}*/
+				PlayerEntity serverPlayer = client.player;
+				FrsAttributesContainer container = PlayerFrsAttributesAccessor.getAttributes(serverPlayer);
+				if (PERMISSION_LEVEL >= 2) {
+					client.setScreen(new EncountersListScreen());
+				} else if (container.isEncounterInProgress()) {
+					client.setScreen(new EncounterScreen(CLIENT_ENCOUNTERS.get(container.getEncounter())));
+				} else {
+					System.out.println("aaa");
+				}
 			}
 		});
 	}

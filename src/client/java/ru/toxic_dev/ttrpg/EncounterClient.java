@@ -11,10 +11,10 @@ import java.util.UUID;
 import static ru.toxic_dev.FRSClient.CLIENT_ENCOUNTERS;
 
 public class EncounterClient implements Encounter {
-    public ArrayList<EncounterEntityImage> encounterEntities;
-    public UUID encounterUUID;
-    public boolean isPlayerGM;
-    public boolean inProgress;
+    private ArrayList<EncounterEntityImage> encounterEntities;
+    private final UUID encounterUUID;
+    private boolean isPlayerGM;
+    private boolean inProgress;
 
     public EncounterClient(List<EncounterEntityImage> encounterEntities, boolean isPlayerGM, UUID encounterUUID) {
         this.encounterEntities = new ArrayList<>(encounterEntities);
@@ -24,9 +24,6 @@ public class EncounterClient implements Encounter {
     }
 
     public void nextTurn() {
-        if (encounterEntities.size() <= 1) {
-            endEncounter();
-        }
     }
 
     public void startEncounter() {
