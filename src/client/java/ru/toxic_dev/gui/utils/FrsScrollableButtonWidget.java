@@ -2,45 +2,49 @@ package ru.toxic_dev.gui.utils;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.tooltip.Tooltip;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.input.AbstractInput;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.ColorHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import org.jetbrains.annotations.Nullable;
 import ru.toxic_dev.gui.enums.ButtonIcons;
 
-public class FrsScrollableButtonWidget extends ButtonWidget {
-    protected PressAction onPress;
+/**
+ * Custom scrollable button widget for use within FrsScrollableWidget.
+ * Supports different textures for normal, hovered, and pressed states.
+ */
+public class FrsScrollableButtonWidget extends Button {
+    protected OnPress onPress;
     protected Identifier texture;
     protected int textureWidth, textureHeight;
     protected int u, uHovered, uPushed;
     protected int v, vHovered, vPushed;
     protected int x, y;
     protected int canvasWidth, canvasHeight;
-    //protected int tooltip;
     protected FrsScrollableWidget motherWidget;
     protected boolean hasHoveredTexture;
     protected boolean hasPushedTexture;
     private boolean isPushed = false;
     private ButtonIcons icon = null;
-    public static FrsScrollableButtonWidget.Builder builder(net.minecraft.text.Text message, FrsScrollableButtonWidget.PressAction onPress) {
+
+    public static FrsScrollableButtonWidget.Builder builder(Component message, FrsScrollableButtonWidget.OnPress onPress) {
         return new FrsScrollableButtonWidget.Builder(message, onPress);
     }
-
 
     protected FrsScrollableButtonWidget(int x, int y, int width, int height,
                                         Identifier texture,
                                         int textureWidth, int textureHeight, int u, int v, int uPushed, int vPushed, int uHovered, int vHovered,
                                         int canvasWidth, int canvasHeight,
                                         boolean hasHoveredTexture, boolean hasPushedTexture,
-                                        net.minecraft.text.Text message, PressAction onPress, FrsScrollableWidget motherWidget, ButtonIcons icon) {
-        super(x, y, width, height, message, onPress, DEFAULT_NARRATION_SUPPLIER);
+                                        Component message, OnPress onPress, FrsScrollableWidget motherWidget, ButtonIcons icon) {
+        super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
         this.onPress = onPress;
         this.texture = texture;
         this.textureWidth = textureWidth;
@@ -61,53 +65,60 @@ public class FrsScrollableButtonWidget extends ButtonWidget {
         this.canvasHeight = canvasHeight;
     }
 
-
     @Override
-    public void onPress(AbstractInput input) {
+    public void onPress(InputWithModifiers input) {
         isPushed = !isPushed;
         this.onPress.onPress(this);
     }
 
-
     @Override
-    public void drawIcon(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
+    public void extractContents(GuiGraphicsExtractor context, int mouseX, int mouseY, float deltaTicks) {
         if (this.hasPushedTexture && this.isPushed) {
-            context.drawTexture(RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), uPushed, vPushed, this.width, this.height, this.textureWidth, this.textureHeight, this.canvasWidth, canvasHeight);
-        } else if (this.hasHoveredTexture && this.isMouseOver(mouseX, mouseY + this.motherWidget.getScrollY())) {
-            context.drawTexture(RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), uHovered, vHovered, this.width, this.height, this.textureWidth, this.textureHeight, this.canvasWidth, canvasHeight);
-        } else context.drawTexture(RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), u, v, this.width, this.height, this.textureWidth, this.textureHeight, this.canvasWidth, canvasHeight);
+            context.blit(RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), uPushed, vPushed, this.width, this.height, this.textureWidth, this.textureHeight, this.canvasWidth, this.canvasHeight);
+        } else if (this.hasHoveredTexture && this.isMouseOver(mouseX, mouseY + this.motherWidget.scrollAmount())) {
+            context.blit(RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), uHovered, vHovered, this.width, this.height, this.textureWidth, this.textureHeight, this.canvasWidth, this.canvasHeight);
+        } else {
+            context.blit(RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), u, v, this.width, this.height, this.textureWidth, this.textureHeight, this.canvasWidth, this.canvasHeight);
+        }
 
         if (icon != null) {
-            GuiUtils.drawIcon(context, x, y, icon, width, height, this.isMouseOver(mouseX, mouseY + this.motherWidget.getScrollY()), isPushed);
+            GuiUtils.drawIcon(context, x, y, icon, width, height, this.isMouseOver(mouseX, mouseY + this.motherWidget.scrollAmount()), isPushed);
         }
     }
 
-
-    public void drawText(DrawContext context, TextRenderer textRenderer, String msg, int startX, int endX, int color) {
+    /**
+     * Draws centered text on the button with automatic truncation if too long.
+     *
+     * @param context the GuiGraphics context
+     * @param font the text renderer
+     * @param msg the message to display
+     * @param startX the left offset from button X
+     * @param endX the right offset from button X
+     * @param color the text color in ARGB format
+     */
+    public void drawText(GuiGraphicsExtractor context, Font font, String msg, int startX, int endX, int color) {
         int left = this.getX() + startX;
         int right = this.getX() + endX;
-        int textWidth = textRenderer.getWidth(msg);
+        int textWidth = font.width(msg);
         int textY = (this.getY() + this.getY() + this.getHeight() - 9) / 2 + 1;
         int textBoxWidth = right - left;
         if (textWidth > textBoxWidth) {
-            msg = msg.substring(0, textBoxWidth/6 - 3) + "...";
+            msg = msg.substring(0, textBoxWidth / 6 - 3) + "...";
         }
-        color = ColorHelper.withAlpha(this.alpha, color);
-        context.drawCenteredTextWithShadow(textRenderer, msg, (left + right) / 2, textY, color);
+        color = ARGB.color(alpha, color);
+        context.centeredText(font, msg, (left + right) / 2, textY, color);
     }
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
-        if (!this.isInteractable()) {
-            return false;
-        } else {
-            if (this.isValidClickButton(click.buttonInfo())) {
-                this.playDownSound(MinecraftClient.getInstance().getSoundManager());
-                this.onClick(click, doubled);
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (this.active && this.visible) {
+            if (this.isValidClickButton(event.buttonInfo())) {
+                this.playDownSound(Minecraft.getInstance().getSoundManager());
+                this.onClick(event, doubleClick);
                 return true;
             }
-            return false;
         }
+        return false;
     }
 
     public boolean isPushed() {
@@ -116,21 +127,19 @@ public class FrsScrollableButtonWidget extends ButtonWidget {
 
     @Environment(EnvType.CLIENT)
     public static class Builder {
-        private final net.minecraft.text.Text message;
-        private final FrsScrollableButtonWidget.PressAction onPress;
+        private final Component message;
+        private final FrsScrollableButtonWidget.OnPress onPress;
         @Nullable
         private Tooltip tooltip;
         private int x, y, width, height;
         private int textureWidth, textureHeight, u, v, uPushed, vPushed, uHovered, vHovered;
         private boolean hasHoveredTexture, hasPushedTexture;
-        private NarrationSupplier narrationSupplier;
         private Identifier texture;
         private FrsScrollableWidget motherWidget;
         private ButtonIcons icon;
         private int canvasWidth, canvasHeight;
 
-        public Builder(net.minecraft.text.Text message, FrsScrollableButtonWidget.PressAction onPress) {
-            this.narrationSupplier = FrsScrollableButtonWidget.DEFAULT_NARRATION_SUPPLIER;
+        public Builder(Component message, FrsScrollableButtonWidget.OnPress onPress) {
             this.message = message;
             this.onPress = onPress;
         }
@@ -203,20 +212,22 @@ public class FrsScrollableButtonWidget extends ButtonWidget {
             FrsScrollableButtonWidget buttonWidget = new FrsScrollableButtonWidget(this.x, this.y, this.width, this.height,
                     this.texture, this.textureWidth, this.textureHeight, this.u, this.v, this.uPushed, this.vPushed, this.uHovered, this.vHovered,
                     this.canvasWidth, this.canvasHeight, this.hasHoveredTexture, this.hasPushedTexture, this.message, this.onPress, this.motherWidget, this.icon);
-            //FrsPickScrollableButtonWidget.setTooltip(this.tooltip);
+            if (this.tooltip != null) {
+                buttonWidget.setTooltip(this.tooltip);
+            }
             return buttonWidget;
         }
     }
 
-
     @Environment(EnvType.CLIENT)
-    public interface PressAction extends ButtonWidget.PressAction {
+    public interface OnPress extends Button.OnPress {
         void onPress(FrsScrollableButtonWidget var1);
 
         @Override
-        default void onPress(ButtonWidget button) {
-
+        default void onPress(Button button) {
+            if (button instanceof FrsScrollableButtonWidget frsButton) {
+                onPress(frsButton);
+            }
         }
     }
 }
-

@@ -1,9 +1,9 @@
 package ru.toxic_dev.network.common.payloads.server;
 
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.codec.PacketCodecs;
-import net.minecraft.network.packet.CustomPayload;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import ru.toxic_dev.network.common.NetworkConstants;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 
@@ -11,34 +11,39 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-public record EncounterContentPayloadS2C(UUID encounterUUID, List<UUID> gmUuidList, List<EncounterEntityImage> entityImages, boolean inProgress) implements CustomPayload {
-    public static final CustomPayload.Id<EncounterContentPayloadS2C> ID =
-            new CustomPayload.Id<>(NetworkConstants.ENCOUNTER_S2C_CONTENT);
+/**
+ * Server-to-client payload for sending complete encounter content.
+ * Contains encounter UUID, GM list, entity images, and encounter progress state.
+ *
+ * @param encounterUUID the UUID of the encounter
+ * @param gmUuidList the list of Game Master UUIDs for this encounter
+ * @param entityImages the list of entity images in the encounter
+ * @param inProgress whether the encounter is currently in progress
+ */
+public record EncounterContentPayloadS2C(UUID encounterUUID, List<UUID> gmUuidList, List<EncounterEntityImage> entityImages, boolean inProgress) implements CustomPacketPayload {
 
+    public static final Type<EncounterContentPayloadS2C> TYPE = new Type<>(NetworkConstants.ENCOUNTER_S2C_CONTENT);
 
-    private static final PacketCodec<PacketByteBuf, UUID> UUID_CODEC = PacketCodec.of(
-            (uuid, buf) -> {
-                buf.writeUuid(uuid);
+    private static final StreamCodec<RegistryFriendlyByteBuf, UUID> UUID_CODEC = StreamCodec.of(
+            (buf, uuid) -> {
+                buf.writeUUID(uuid);
             },
-            buf -> buf.readUuid()
+            buf -> buf.readUUID()
     );
 
-    private static final PacketCodec<PacketByteBuf, Boolean> BOOLEAN_CODEC = PacketCodec.of(
-            (bool, buf) -> {
-                    buf.writeBoolean(bool);
-                },
-            PacketByteBuf::readBoolean
-            );
+    private static final StreamCodec<RegistryFriendlyByteBuf, Boolean> BOOLEAN_CODEC = StreamCodec.of(
+            RegistryFriendlyByteBuf::writeBoolean,
+            RegistryFriendlyByteBuf::readBoolean
+    );
 
-    private static final PacketCodec<PacketByteBuf, List<UUID>> UUID_LIST_CODEC =
-            PacketCodecs.collection(
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<UUID>> UUID_LIST_CODEC =
+            ByteBufCodecs.collection(
                     ArrayList::new,
                     UUID_CODEC
             );
 
-
-    public static final PacketCodec<PacketByteBuf, EncounterContentPayloadS2C> CODEC =
-            PacketCodec.tuple(
+    public static final StreamCodec<RegistryFriendlyByteBuf, EncounterContentPayloadS2C> STREAM_CODEC =
+            StreamCodec.composite(
                     UUID_CODEC,
                     EncounterContentPayloadS2C::encounterUUID,
                     UUID_LIST_CODEC,
@@ -51,7 +56,7 @@ public record EncounterContentPayloadS2C(UUID encounterUUID, List<UUID> gmUuidLi
             );
 
     @Override
-    public Id<? extends CustomPayload> getId() {
-        return ID;
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 }

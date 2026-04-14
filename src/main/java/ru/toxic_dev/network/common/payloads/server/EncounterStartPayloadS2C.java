@@ -1,23 +1,29 @@
 package ru.toxic_dev.network.common.payloads.server;
 
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import ru.toxic_dev.network.common.NetworkConstants;
 
 import java.util.UUID;
 
-public record EncounterStartPayloadS2C(UUID encounterUUID) implements CustomPayload {
-    public static final CustomPayload.Id<EncounterStartPayloadS2C> ID = new CustomPayload.Id<>(NetworkConstants.ENCOUNTER_S2C_START);
+/**
+ * Server-to-client payload for notifying that an encounter has started.
+ *
+ * @param encounterUUID the UUID of the encounter that started
+ */
+public record EncounterStartPayloadS2C(UUID encounterUUID) implements CustomPacketPayload {
 
-    public static final PacketCodec<PacketByteBuf, EncounterStartPayloadS2C> CODEC =
-            PacketCodec.of(
-                    (payload, buf) -> buf.writeUuid(payload.encounterUUID),
-                    buf -> new EncounterStartPayloadS2C(buf.readUuid())
+    public static final Type<EncounterStartPayloadS2C> TYPE = new Type<>(NetworkConstants.ENCOUNTER_S2C_START);
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, EncounterStartPayloadS2C> STREAM_CODEC =
+            StreamCodec.of(
+                    (buf, payload) -> buf.writeUUID(payload.encounterUUID),
+                    buf -> new EncounterStartPayloadS2C(buf.readUUID())
             );
 
     @Override
-    public Id<? extends CustomPayload> getId() {
-        return ID;
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 }

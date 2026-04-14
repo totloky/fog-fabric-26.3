@@ -1,18 +1,33 @@
 package ru.toxic_dev.gui.utils;
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.input.AbstractInput;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.network.chat.Component;
 
-public class FrsButtonWidget extends ButtonWidget {
+/**
+ * Custom button widget with press state debouncing.
+ * Prevents rapid repeated presses by locking the button for 500ms after each press.
+ */
+public class FrsButtonWidget extends Button {
     private boolean isPressed = false;
 
-    public FrsButtonWidget(int x, int y, int width, int height, net.minecraft.text.Text message, PressAction onPress) {
-        super(x, y, width, height, message, onPress, DEFAULT_NARRATION_SUPPLIER);
+    /**
+     * Creates a new FrsButtonWidget with the specified parameters.
+     *
+     * @param x the x-coordinate of the button
+     * @param y the y-coordinate of the button
+     * @param width the width of the button
+     * @param height the height of the button
+     * @param message the text displayed on the button
+     * @param onPress the callback executed when the button is pressed
+     */
+    public FrsButtonWidget(int x, int y, int width, int height, Component message, OnPress onPress) {
+        super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
     }
 
     @Override
-    public void onPress(AbstractInput input) {
+    public void onPress(InputWithModifiers input) {
         if (!isPressed) {
             isPressed = true;
             this.setPressed(true);
@@ -29,15 +44,26 @@ public class FrsButtonWidget extends ButtonWidget {
         }
     }
 
+
     @Override
-    protected void drawIcon(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
+    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 
     }
 
+    /**
+     * Sets the pressed state of the button.
+     *
+     * @param isPressed true if the button should be marked as pressed
+     */
     public void setPressed(boolean isPressed) {
         this.isPressed = isPressed;
     }
 
+    /**
+     * Returns whether the button is currently in a pressed state.
+     *
+     * @return true if the button is pressed, false otherwise
+     */
     public boolean isPressed() {
         return isPressed;
     }

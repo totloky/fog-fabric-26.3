@@ -1,7 +1,7 @@
 package ru.toxic_dev.ttrpg.encounter;
 
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 import ru.toxic_dev.events_sub.EncounterPlayerJoinListener;
 import ru.toxic_dev.network.common.PacketsS2C;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
@@ -11,44 +11,71 @@ import java.util.*;
 
 import static ru.toxic_dev.FRS.ENCOUNTER_STORAGE;
 
+/**
+ * Server-side implementation of an encounter (combat/event session).
+ * Manages participants, turn order, and encounter state for a group of players and entities.
+ */
 public class EncounterServer implements Encounter {
     public boolean inProgress = false;
     public ArrayList<EncounterEntityImage> encounterImages;
-    public ArrayList<ServerPlayerEntity> encounterPlayers;
+    public ArrayList<ServerPlayer> encounterPlayers;
     public UUID encounterUUID;
     public List<UUID> gmUuidList;
     public MinecraftServer server;
     private EncounterPlayerJoinListener playerReconnectListener;
 
-    public EncounterServer(MinecraftServer server, ServerPlayerEntity gm) {
+    /**
+     * Creates a new encounter session with the specified Game Master.
+     *
+     * @param server the Minecraft server instance
+     * @param gm the ServerPlayer acting as the Game Master for this encounter
+     */
+    public EncounterServer(MinecraftServer server, ServerPlayer gm) {
         this.encounterImages = new ArrayList<>();
         this.gmUuidList = new ArrayList<>();
-        this.gmUuidList.add(gm.getUuid());
+        this.gmUuidList.add(gm.getUUID());
         this.server = server;
         this.playerReconnectListener = new EncounterPlayerJoinListener(this);
         this.playerReconnectListener.register();
     }
 
+    /**
+     * Advances to the next turn in the encounter by rotating the entity order.
+     * Sends updated encounter content to all recipients.
+     */
     public void nextTurn() {
         EncounterEntityImage entity = this.encounterImages.removeFirst();
         this.encounterImages.addLast(entity);
         PacketsS2C.sendEncounterContent(this, getRecipients());
     }
 
+    /**
+     * Starts the encounter, marking it as in progress and updating all participants' attributes.
+     */
     public void startEncounter() {
         this.inProgress = true;
-        for (ServerPlayerEntity player: getRecipients()) {
+        for (ServerPlayer player: getRecipients()) {
             FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(player);
             attributesContainer.setEncounterInProgress(true);
             PlayerFrsAttributesAccessor.setAttributes(player, attributesContainer);
         }
     }
 
+    /**
+     * Adds entity images to the encounter and refreshes the player list.
+     *
+     * @param entities the list of EncounterEntityImage objects to add
+     */
     public void addImages(List<EncounterEntityImage> entities) {
         this.encounterImages.addAll(entities);
         refillEncounterPlayers();
     }
 
+    /**
+     * Removes entity images by their UUIDs and refreshes the player list.
+     *
+     * @param entitiesUuidList the list of UUIDs identifying which entities to remove
+     */
     public void removeImages(List<UUID> entitiesUuidList) {
         List<EncounterEntityImage> foundedImages = encounterImages.stream()
                 .filter(entity -> entitiesUuidList.contains(entity.getEntityUuid()))
@@ -58,10 +85,12 @@ public class EncounterServer implements Encounter {
         refillEncounterPlayers();
     }
 
-
+    /**
+     * Ends the encounter, unmarks all players and cleans up resources.
+     */
     public void endEncounter() {
         if (encounterPlayers != null) {
-            for (ServerPlayerEntity player: encounterPlayers) {
+            for (ServerPlayer player: encounterPlayers) {
                 unmarkPlayer(player);
             }
         }
@@ -71,28 +100,40 @@ public class EncounterServer implements Encounter {
         ENCOUNTER_STORAGE.remove(this.encounterUUID);
     }
 
+    /**
+     * Placeholder method for encounter actions.
+     */
     public void action() {
     }
 
-    public List<ServerPlayerEntity> getRecipients() {
-        List<ServerPlayerEntity> recipientsList = new ArrayList<>();
+    /**
+     * Returns a list of all players participating in this encounter, including GMs.
+     *
+     * @return a List of ServerPlayer recipients
+     */
+    public List<ServerPlayer> getRecipients() {
+        List<ServerPlayer> recipientsList = new ArrayList<>();
         if (encounterPlayers != null) {
             recipientsList.addAll(encounterPlayers);
         }
 
         if (gmUuidList != null) {
             for (UUID Uuid : gmUuidList) {
-                ServerPlayerEntity e = server.getPlayerManager().getPlayer(Uuid);
+                ServerPlayer e = server.getPlayerList().getPlayer(Uuid);
                 if (!recipientsList.contains(e)) recipientsList.add(e);
             }
         }
         return recipientsList;
     }
 
+    /**
+     * Refreshes the list of encounter players based on current entity images.
+     * Unmarks players who are no longer in the encounter and marks new ones.
+     */
     private void refillEncounterPlayers() {
-        List<ServerPlayerEntity> newEncounterPlayers = encounterImages.stream()
+        List<ServerPlayer> newEncounterPlayers = encounterImages.stream()
                 .filter(e -> e.entityType.equals(EncounterEntityTypes.PLAYER))
-                .map(e -> server.getPlayerManager().getPlayer(e.getEntityUuid()))
+                .map(e -> server.getPlayerList().getPlayer(e.getEntityUuid()))
                 .filter(Objects::nonNull)
                 .toList();
 
@@ -107,23 +148,38 @@ public class EncounterServer implements Encounter {
         this.encounterPlayers = new ArrayList<>(newEncounterPlayers);
     }
 
-    public void markPlayer(ServerPlayerEntity player) {
+    /**
+     * Marks a player as participating in this encounter by updating their attributes.
+     *
+     * @param player the ServerPlayer to mark
+     */
+    public void markPlayer(ServerPlayer player) {
         FrsAttributesContainer container = PlayerFrsAttributesAccessor.getAttributes(player);
         container.setEncounter(this.encounterUUID);
         container.setEncounterInProgress(this.inProgress);
         PlayerFrsAttributesAccessor.setAttributes(player, container);
     }
 
-    public void unmarkPlayer(ServerPlayerEntity player) {
+    /**
+     * Unmarks a player, removing encounter-related flags from their attributes.
+     *
+     * @param player the ServerPlayer to unmark
+     */
+    public void unmarkPlayer(ServerPlayer player) {
         FrsAttributesContainer container = PlayerFrsAttributesAccessor.getAttributes(player);
         container.setEncounter(null);
         container.setEncounterInProgress(false);
         PlayerFrsAttributesAccessor.setAttributes(player, container);
     }
 
-    public void unmarkPlayers(List<ServerPlayerEntity> players) {
+    /**
+     * Unmarks multiple players at once.
+     *
+     * @param players the list of ServerPlayer objects to unmark
+     */
+    public void unmarkPlayers(List<ServerPlayer> players) {
         if (encounterPlayers != null) {
-            for (ServerPlayerEntity player: players) {
+            for (ServerPlayer player: players) {
                 FrsAttributesContainer container = PlayerFrsAttributesAccessor.getAttributes(player);
                 container.setEncounter(null);
                 container.setEncounterInProgress(false);
@@ -132,41 +188,86 @@ public class EncounterServer implements Encounter {
         }
     }
 
-    public void notifyAboutPlayerDisconnect(ServerPlayerEntity player) {
+    /**
+     * Notifies the encounter that a player has disconnected.
+     *
+     * @param player the disconnected ServerPlayer
+     */
+    public void notifyAboutPlayerDisconnect(ServerPlayer player) {
         this.encounterPlayers.remove(player);
     }
 
-    public void notifyAboutPlayerReconnect(ServerPlayerEntity player) {
+    /**
+     * Notifies the encounter that a player has reconnected.
+     *
+     * @param player the reconnected ServerPlayer
+     */
+    public void notifyAboutPlayerReconnect(ServerPlayer player) {
         this.encounterPlayers.add(player);
         markPlayer(player);
     }
 
+    /**
+     * Sets the unique identifier for this encounter.
+     *
+     * @param uuid the UUID to assign
+     */
     public void setEncounterUUID(UUID uuid) {
         this.encounterUUID = uuid;
     }
 
+    /**
+     * Returns the unique identifier for this encounter.
+     *
+     * @return the encounter UUID
+     */
     public UUID getEncounterUUID() {
         return this.encounterUUID;
     }
 
+    /**
+     * Refills the encounter with a new list of entity images and refreshes players.
+     *
+     * @param encounterEntities the list of ServerEncounterEntityImage objects
+     */
     public void refillEncounterEntities(List<ServerEncounterEntityImage> encounterEntities) {
         this.encounterImages.clear();
         this.encounterImages.addAll(encounterEntities);
         refillEncounterPlayers();
     }
 
+    /**
+     * Returns the list of entity images in this encounter.
+     *
+     * @return an ArrayList of EncounterEntityImage objects
+     */
     public ArrayList<EncounterEntityImage> getEncounterEntitiesImages() {
         return this.encounterImages;
     }
 
-    public List<ServerPlayerEntity> getEncounterPlayers() {
+    /**
+     * Returns the list of players currently in this encounter.
+     *
+     * @return a List of ServerPlayer objects
+     */
+    public List<ServerPlayer> getEncounterPlayers() {
         return this.encounterPlayers;
     }
 
+    /**
+     * Sets whether this encounter is in progress.
+     *
+     * @param inProgress true if the encounter is active, false otherwise
+     */
     public void setInProgress(boolean inProgress) {
         this.inProgress = inProgress;
     }
 
+    /**
+     * Returns the list of Game Master UUIDs for this encounter.
+     *
+     * @return a List of UUIDs
+     */
     public List<UUID> getGmUuidList() {
         return this.gmUuidList;
     }

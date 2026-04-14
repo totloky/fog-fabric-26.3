@@ -1,150 +1,161 @@
 package ru.toxic_dev.gui.utils;
 
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.ScrollableWidget;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractScrollArea;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public abstract class FrsScrollableWidget extends ScrollableWidget {
+/**
+ * Abstract scrollable widget that manages a list of buttons with scrolling functionality.
+ * Extends Minecraft's ScrollableWidget and adds custom button management and rendering.
+ */
+public abstract class FrsScrollableWidget extends AbstractScrollArea {
     private boolean scrollbarDragged;
-    private static final Identifier ASSETS = Identifier.of("frs:gui/textures/common_assets.png");
-    private final List<ButtonWidget> buttons = new ArrayList<>();
+    private static final Identifier ASSETS = Identifier.fromNamespaceAndPath("frs", "gui/textures/common_assets.png");
+    private final List<Button> buttons = new ArrayList<>();
 
-    public FrsScrollableWidget(int x, int y, int width, int height, Text text) {
-        super(x, y, width, height, text);
+    public FrsScrollableWidget(int x, int y, int width, int height, Component text) {
+        //super(x, y, width, height, text, null);
+        super(x, y, width, height, text, new ScrollbarSettings(null, null, null, 0, 122, 20, false));
     }
 
-    public void addButton(ButtonWidget button) {
+    /**
+     * Adds a button to the scrollable widget.
+     *
+     * @param button the button to add
+     */
+    public void addButton(Button button) {
         buttons.add(button);
     }
 
+    /**
+     * Clears all buttons from the scrollable widget.
+     */
     public void clearButtons() {
         buttons.clear();
     }
 
-    public List<ButtonWidget> getButtons() {
+    /**
+     * Returns the list of buttons in the scrollable widget.
+     *
+     * @return the list of buttons
+     */
+    public List<Button> getButtons() {
         return buttons;
     }
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (!this.visible) {
             return false;
         }
 
-        double mouseX = click.x();
-        double mouseY = click.y();
-        int button = click.button();
+        boolean isScrollbarClicked = this.scrollable() &&
+                event.x() >= (this.getX() + this.width - 16) &&
+                event.x() <= (this.scrollBarX() + 16) &&
+                event.y() >= this.getY() &&
+                event.y() < (this.getY() + this.height);
 
-        boolean isScrollbarClicked = this.overflows() &&
-                mouseX >= (this.getX() + this.width - 16) &&
-                mouseX <= (this.getScrollbarX() + 16) &&
-                mouseY >= this.getY() &&
-                mouseY < (this.getY() + this.height);
-
-        if (isScrollbarClicked && button == 0) {
+        if (isScrollbarClicked && event.button() == 0) {
             this.scrollbarDragged = true;
             return true;
         }
 
-        for (ButtonWidget btn : buttons) {
-            if (btn.isMouseOver(mouseX, mouseY + (int) getScrollY())) {
-                return btn.mouseClicked(click, doubled);
+        for (Button btn : buttons) {
+            if (btn.isMouseOver(event.x(), event.y() + scrollAmount())) {
+                return btn.mouseClicked(new MouseButtonEvent(event.x(), event.y() + (int) scrollAmount(), event.buttonInfo()), doubleClick);
             }
         }
 
-        boolean isMouseOver = this.isMouseOver(mouseX, mouseY);
+        boolean isMouseOver = this.isMouseOver(event.x(), event.y());
         return isMouseOver || isScrollbarClicked;
     }
 
     @Override
-    public boolean mouseReleased(Click click) {
-        if (click.button() == 0) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (event.button() == 0) {
             this.scrollbarDragged = false;
         }
-        return super.mouseReleased(click);
+        return super.mouseReleased(event);
     }
 
-
     @Override
-    public boolean mouseDragged(Click click, double offsetX, double offsetY) {
+    public boolean mouseDragged(MouseButtonEvent event,  double dx, double dy) {
         if (this.visible && this.isFocused() && this.scrollbarDragged) {
-            double mouseY = click.y();
-            if (mouseY < this.getY()) {
-                this.setScrollY(0.0);
-            } else if (mouseY > this.getY() + this.height) {
-                this.setScrollY(this.getMaxScrollY());
+            if (event.x() < this.getY()) {
+                this.setScrollAmount(0.0);
+            } else if (event.y() > this.getY() + this.height) {
+                this.setScrollAmount(this.maxScrollAmount());
             } else {
-                int scrollbarThumbHeight = this.getScrollbarThumbHeight();
-                double scrollFactor = Math.max(1, this.getMaxScrollY() / (this.height - scrollbarThumbHeight));
-                this.setScrollY(this.getScrollY() + offsetY * scrollFactor);
+                int scrollerHeight = this.scrollerHeight();
+                double scrollFactor = Math.max(1, this.maxScrollAmount() / (this.height - scrollerHeight));
+                this.setScrollAmount(this.scrollAmount() + dy * scrollFactor);
             }
             return true;
         }
         return false;
     }
 
-    public boolean checkScrollbarDragged(Click click) {
-        double mouseX = click.x();
-        double mouseY = click.y();
-        this.scrollbarDragged = this.overflows() && this.isValidClickButton(click.buttonInfo()) && mouseX >= (double)this.getScrollbarX() && mouseX <= (double)(this.getScrollbarX() + 12) && mouseY >= (double)this.getY() && mouseY < (double)this.getBottom();
+    @Override
+    public boolean updateScrolling(MouseButtonEvent event) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        this.scrollbarDragged = this.scrollable() && this.isValidClickButton(event.buttonInfo()) && mouseX >= (double)this.getX() && mouseX <= (double)(this.getX() + 12) && mouseY >= (double)this.getY() && mouseY < (double)this.getBottom();
         return this.scrollbarDragged;
     }
 
-
-    protected int getContentsHeight() {
-        return 0;
-    }
-
+    protected abstract int getContentsHeight();
 
     @Override
-    protected double getDeltaYPerScroll() {
-        return 20;
-    }
-
-
-    @Override
-    protected void appendClickableNarrations(NarrationMessageBuilder builder) {
+    protected void updateWidgetNarration(NarrationElementOutput builder) {
     }
 
     @Override
-    public int getScrollbarX() {
+    public int scrollBarX() {
         return this.getRight() - 16;
     }
 
     @Override
-    public boolean overflows() {
-        return this.getMaxScrollY() > 0;
+    public int scrollBarY() {
+        return this.maxScrollAmount() == 0 ? this.getY() : Math.max(this.getY(), (int)scrollAmount() * (this.height - this.scrollerHeight()) / this.maxScrollAmount() + this.getY());
+    }
+
+    @Override
+    public int maxScrollAmount() {
+        return Math.max(0, this.contentHeight() - this.height);
+    }
+
+    @Override
+    public boolean scrollable() {
+        return this.maxScrollAmount() > 0;
     }
 
 
     @Override
-    public void drawScrollbar(DrawContext context, int mouseX, int mouseY) {
-        if (this.overflows()) {
-            int i = this.getScrollbarX()-1;
-            int k = this.getScrollbarThumbY();
-
-            context.drawTexture(RenderPipelines.GUI_TEXTURED, ASSETS, i, k, 0, 0, 16, 15, 512, 256);
+    public void extractScrollbar(GuiGraphicsExtractor context, final int mouseX, final int mouseY) {
+        if (this.scrollable()) {
+            context.blit(RenderPipelines.GUI_TEXTURED, ASSETS, scrollBarX()-1, scrollBarY(), 0, 0, 16, scrollerHeight(), 512, 256);
+            if (this.isOverScrollbar((double)mouseX, (double)mouseY)) {
+                context.requestCursor(this.scrollbarDragged ? CursorTypes.RESIZE_NS : CursorTypes.POINTING_HAND);
+            }
         }
     }
 
-    public void setScrollbarDragged(boolean scrollbarDragged) {
-        this.scrollbarDragged = scrollbarDragged;
-    }
-
-    public int getContentsHeightWithPadding() {
+    @Override
+    public int contentHeight() {
         return this.getContentsHeight() + 4;
     }
 
-
-    public int getScrollbarThumbHeight() {
+    @Override
+    public int scrollerHeight() {
         return 15;
     }
 }

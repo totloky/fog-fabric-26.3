@@ -1,30 +1,37 @@
 package ru.toxic_dev.network.common.payloads.client;
 
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import ru.toxic_dev.network.common.NetworkConstants;
 
 import java.util.UUID;
 
-public record DrawUpEntityListPayloadC2S(UUID encounterUUID, int radius) implements CustomPayload {
-    public static final CustomPayload.Id<DrawUpEntityListPayloadC2S> ID =
-            new CustomPayload.Id<>(NetworkConstants.ENCOUNTER_C2S_DRAW_UP_ENTITY_LIST);
+/**
+ * Client-to-server payload for requesting a list of entities near a player.
+ * Used to draw up available entities that can be added to an encounter.
+ *
+ * @param encounterUUID the UUID of the encounter
+ * @param radius the radius in blocks to search for entities
+ */
+public record DrawUpEntityListPayloadC2S(UUID encounterUUID, int radius) implements CustomPacketPayload {
 
-    public static final PacketCodec<PacketByteBuf, DrawUpEntityListPayloadC2S> CODEC =
-            PacketCodec.of(
-                    (payload, buf) -> {
-                        buf.writeUuid(payload.encounterUUID());
+    public static final Type<DrawUpEntityListPayloadC2S> TYPE = new Type<>(NetworkConstants.ENCOUNTER_C2S_DRAW_UP_ENTITY_LIST);
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, DrawUpEntityListPayloadC2S> STREAM_CODEC =
+            StreamCodec.of(
+                    (buf, payload) -> {
+                        buf.writeUUID(payload.encounterUUID());
                         buf.writeInt(payload.radius);
                     },
                     buf -> new DrawUpEntityListPayloadC2S(
-                            buf.readUuid(),
+                            buf.readUUID(),
                             buf.readInt()
                     )
             );
 
     @Override
-    public Id<? extends CustomPayload> getId() {
-        return ID;
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 }

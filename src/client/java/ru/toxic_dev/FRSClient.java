@@ -2,11 +2,11 @@ package ru.toxic_dev;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.client.KeyMapping;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.world.entity.player.Player;
 import org.lwjgl.glfw.GLFW;
 import ru.toxic_dev.chat.ClientChatManager;
 import ru.toxic_dev.chat.enums.ChatChannels;
@@ -28,8 +28,8 @@ public class FRSClient implements ClientModInitializer {
 	public static LinkedHashMap<UUID, EncounterClient> CLIENT_ENCOUNTERS;
 	public static ClientChatManager CLIENT_CHAT_MANAGER;
 	public static int PERMISSION_LEVEL;
-	private static KeyBinding keyBindingO;
-	private static KeyBinding keyBindingB;
+	private static KeyMapping keyBindingO;
+	private static KeyMapping keyBindingB;
 
 	@Override
 	public void onInitializeClient() {
@@ -40,9 +40,8 @@ public class FRSClient implements ClientModInitializer {
 		subscribeWorldJoinEvent();
 		subscribeWorldDisconnectEvent();
 		registerGui();
-		EncounterBarHud.initialize();
-    }
-
+		EncounterBarHud.onInitialize();
+	}
 
 	private void subscribeWorldJoinEvent() {
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -55,39 +54,46 @@ public class FRSClient implements ClientModInitializer {
 		});
 	}
 
-
+	/**
+	 * Registers keybindings and their corresponding GUI screens.
+	 * - O key: Opens the character sheet
+	 * - B key: Opens encounter screen (for GMs) or encounter status (for players)
+	 */
 	private void registerGui() {
-		keyBindingO = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+		keyBindingO = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.frs.characterSheet",
-				InputUtil.Type.KEYSYM,
+				InputConstants.Type.KEYSYM,
 				GLFW.GLFW_KEY_O,
-				KeyBinding.Category.GAMEPLAY
+				KeyMapping.Category.GAMEPLAY
 		));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
-			while (keyBindingO.wasPressed()) {
-				client.setScreen(new CharacterSheetScreen());
+			while (keyBindingO.consumeClick()) {
+				if (client.player != null) {
+					client.setScreen(new CharacterSheetScreen());
+				}
 			}
 		});
 
-
-		keyBindingB = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+		keyBindingB = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.frs.encounter",
-				InputUtil.Type.KEYSYM,
+				InputConstants.Type.KEYSYM,
 				GLFW.GLFW_KEY_B,
-				KeyBinding.Category.GAMEPLAY
+				KeyMapping.Category.GAMEPLAY
 		));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
-			while (keyBindingB.wasPressed()) {
-				PlayerEntity serverPlayer = client.player;
+			while (keyBindingB.consumeClick()) {
+				Player serverPlayer = client.player;
+				if (serverPlayer == null) return;
+
 				FrsAttributesContainer container = PlayerFrsAttributesAccessor.getAttributes(serverPlayer);
 				if (PERMISSION_LEVEL >= 2) {
 					client.setScreen(new EncountersListScreen());
 				} else if (container.isEncounterInProgress()) {
 					client.setScreen(new EncounterScreen(CLIENT_ENCOUNTERS.get(container.getEncounter())));
 				} else {
-					System.out.println("aaa");
+					System.out.println("aaa"); // TODO: Replace with user feedback
 				}
 			}
 		});

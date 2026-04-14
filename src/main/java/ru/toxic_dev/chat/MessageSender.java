@@ -2,7 +2,7 @@ package ru.toxic_dev.chat;
 
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 import ru.toxic_dev.FRS;
 import ru.toxic_dev.chat.enums.ChatChannels;
 import ru.toxic_dev.chat.enums.ChatVolume;
@@ -11,22 +11,34 @@ import ru.toxic_dev.ttrpg.Stats;
 import java.util.ArrayList;
 import java.util.Collection;
 
+/**
+ * Handles sending chat messages to players based on volume, channel, and range.
+ * Supports different volume levels (WHISPER, SPEECH, YELL, etc.) and special channels (GM, WORLD, DIVINE_VOICE).
+ */
 public class MessageSender {
-    public static void sendMessage(IMessageBuilder messageBuilder, MinecraftServer server, ServerPlayerEntity sender) {
+
+    /**
+     * Sends a chat message to the appropriate recipients based on volume and channel settings.
+     *
+     * @param messageBuilder the message builder containing the formatted message and metadata
+     * @param server the Minecraft server instance
+     * @param sender the player who sent the message
+     */
+    public static void sendMessage(IMessageBuilder messageBuilder, MinecraftServer server, ServerPlayer sender) {
         boolean needRange = true;
         double range = 15.0;
 
-        Collection<ServerPlayerEntity> playerList = new ArrayList<>();
+        Collection<ServerPlayer> playerList = new ArrayList<>();
         if (messageBuilder.getChatVolume() == ChatVolume.DIVINE_VOICE) {
             playerList = PlayerLookup.all(server);
             needRange = false;
         } else if (messageBuilder.getChatVolume() == ChatVolume.WORLD) {
-            playerList = PlayerLookup.world(sender.getEntityWorld());
+            playerList = PlayerLookup.level(sender.level());
             needRange = false;
         } else if (messageBuilder.getChatChannel() == ChatChannels.GM) {
-            for (ServerPlayerEntity e : PlayerLookup.all(server)) {
-                //if (e.hasPermissionLevel(4)) {
-                    playerList.add(e);
+            for (ServerPlayer e : PlayerLookup.all(server)) {
+                //if (e.hasPermissions(Commands.LEVEL_GAMEMASTERS)) {
+                playerList.add(e);
                 //}
             }
             needRange = false;
@@ -44,14 +56,14 @@ public class MessageSender {
                 default -> range;
             };
 
-            playerList = PlayerLookup.around(sender.getEntityWorld(), sender.getEntityPos(), range);
+            playerList = PlayerLookup.around(sender.level(), sender.position(), range);
         }
 
-        sender.sendMessage(messageBuilder.getHandledMessage());
+        sender.sendSystemMessage(messageBuilder.getHandledMessage());
 
-        for (ServerPlayerEntity player : playerList) {
+        for (ServerPlayer player : playerList) {
             if (!player.equals(sender)) {
-                player.sendMessage(messageBuilder.getHandledMessage());
+                player.sendSystemMessage(messageBuilder.getHandledMessage());
             }
         }
     }

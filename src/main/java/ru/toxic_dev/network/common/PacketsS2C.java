@@ -2,9 +2,10 @@ package ru.toxic_dev.network.common;
 
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.command.DefaultPermissions;
-import net.minecraft.entity.Entity;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.commands.Commands;
+import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerPlayer;
 import ru.toxic_dev.network.common.payloads.client.*;
 import ru.toxic_dev.network.common.payloads.server.*;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
@@ -14,94 +15,145 @@ import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
 import java.util.List;
 import java.util.UUID;
 
-
+/**
+ * Utility class for sending server-to-client packets.
+ * Handles all S2C packet creation and transmission for encounters, attributes, and player data.
+ */
 public class PacketsS2C {
 
-
-    public static void sendEncounterStart(List<ServerPlayerEntity> playersList, UUID encounterUUID) {
+    /**
+     * Sends an encounter start notification to the specified players.
+     *
+     * @param playersList the list of players to notify
+     * @param encounterUUID the UUID of the encounter that started
+     */
+    public static void sendEncounterStart(List<ServerPlayer> playersList, UUID encounterUUID) {
         EncounterStartPayloadS2C payload = new EncounterStartPayloadS2C(encounterUUID);
 
-        for (ServerPlayerEntity p: playersList) {
+        for (ServerPlayer p : playersList) {
             ServerPlayNetworking.send(p, payload);
         }
     }
 
-
-    public static void sendQueueForward(List<ServerPlayerEntity> playersList, UUID encounterUUID, UUID entityUuid) {
+    /**
+     * Sends a queue forward notification to the specified players.
+     *
+     * @param playersList the list of players to notify
+     * @param encounterUUID the UUID of the encounter
+     * @param entityUuid the UUID of the entity being moved forward
+     */
+    public static void sendQueueForward(List<ServerPlayer> playersList, UUID encounterUUID, UUID entityUuid) {
         QueueForwardEncounterEntityS2C payload = new QueueForwardEncounterEntityS2C(encounterUUID, entityUuid);
 
-        for (ServerPlayerEntity p: playersList) {
+        for (ServerPlayer p : playersList) {
             ServerPlayNetworking.send(p, payload);
         }
     }
 
-
-    public static void sendQueueBackward(List<ServerPlayerEntity> playersList, UUID encounterUUID, UUID entityUuid) {
+    /**
+     * Sends a queue backward notification to the specified players.
+     *
+     * @param playersList the list of players to notify
+     * @param encounterUUID the UUID of the encounter
+     * @param entityUuid the UUID of the entity being moved backward
+     */
+    public static void sendQueueBackward(List<ServerPlayer> playersList, UUID encounterUUID, UUID entityUuid) {
         QueueBackwardEncounterEntityS2C payload = new QueueBackwardEncounterEntityS2C(encounterUUID, entityUuid);
 
-        for (ServerPlayerEntity p: playersList) {
+        for (ServerPlayer p : playersList) {
             ServerPlayNetworking.send(p, payload);
         }
     }
 
-
-    public static void sendEncounterEnd(List<ServerPlayerEntity> playersList, UUID encounterUUID) {
+    /**
+     * Sends an encounter end notification to the specified players.
+     *
+     * @param playersList the list of players to notify
+     * @param encounterUUID the UUID of the encounter that ended
+     */
+    public static void sendEncounterEnd(List<ServerPlayer> playersList, UUID encounterUUID) {
         EncounterEndPayloadS2C payload = new EncounterEndPayloadS2C(encounterUUID);
-        for (ServerPlayerEntity p: playersList) {
+        for (ServerPlayer p : playersList) {
             ServerPlayNetworking.send(p, payload);
         }
     }
 
-
-    public static void sendEntityList(List<EncounterEntityImage> images, ServerPlayerEntity response) {
+    /**
+     * Sends a list of entity images to a specific player.
+     *
+     * @param images the list of EncounterEntityImage objects to send
+     * @param response the player to receive the packet
+     */
+    public static void sendEntityList(List<EncounterEntityImage> images, ServerPlayer response) {
         EncounterEntityListPayloadS2C payload = new EncounterEntityListPayloadS2C(images);
         ServerPlayNetworking.send(response, payload);
     }
 
-
-    public static void sendEncounterContent(EncounterServer encounterServer, List<ServerPlayerEntity> recipients) {
+    /**
+     * Sends encounter content (entity images, GM UUIDs, and progress status) to all recipients.
+     * Also includes online gamemasters who may not be in the recipient list.
+     *
+     * @param encounterServer the encounter server instance
+     * @param recipients the list of players to receive the content
+     */
+    public static void sendEncounterContent(EncounterServer encounterServer, List<ServerPlayer> recipients) {
         List<EncounterEntityImage> images = encounterServer.getEncounterEntitiesImages();
         List<UUID> gmUuids = encounterServer.getGmUuidList();
         EncounterContentPayloadS2C payload = new EncounterContentPayloadS2C(encounterServer.getEncounterUUID(), gmUuids, images, encounterServer.inProgress);
 
-        List<ServerPlayerEntity> recipientsGamemasters = encounterServer.server.getPlayerManager().getPlayerList().stream()
-                .filter(player -> player.getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS) &&
+        List<ServerPlayer> recipientsGamemasters = encounterServer.server.getPlayerList().getPlayers().stream()
+                .filter(player -> player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) &&
                         !recipients.contains(player))
                 .toList();
 
         recipients.addAll(recipientsGamemasters);
 
         for (Entity entity : recipients) {
-            if (entity instanceof ServerPlayerEntity player) {
+            if (entity instanceof ServerPlayer player) {
                 ServerPlayNetworking.send(player, payload);
             }
         }
     }
 
-
-    public static void sendEncounterContent(EncounterServer encounterServer, ServerPlayerEntity player) {
+    /**
+     * Sends encounter content to a single player.
+     *
+     * @param encounterServer the encounter server instance
+     * @param player the player to receive the content
+     */
+    public static void sendEncounterContent(EncounterServer encounterServer, ServerPlayer player) {
         List<EncounterEntityImage> images = encounterServer.getEncounterEntitiesImages();
         List<UUID> gmUuids = encounterServer.getGmUuidList();
         EncounterContentPayloadS2C payload = new EncounterContentPayloadS2C(encounterServer.getEncounterUUID(), gmUuids, images, encounterServer.inProgress);
         ServerPlayNetworking.send(player, payload);
     }
 
-
-    public static void sendPlayerContainer(FrsAttributesContainer container, ServerPlayerEntity player) {
+    /**
+     * Sends a player's FRS attributes container to the client.
+     *
+     * @param container the FrsAttributesContainer to send
+     * @param player the player to receive the packet
+     */
+    public static void sendPlayerContainer(FrsAttributesContainer container, ServerPlayer player) {
         PlayerFRSAttributesPayloadS2C payload = new PlayerFRSAttributesPayloadS2C(container);
         ServerPlayNetworking.send(player, payload);
     }
 
-
-    public static void sendPlayerRole(ServerPlayerEntity player) {
+    /**
+     * Sends the player's permission role level to the client.
+     * Maps permission levels to numeric values: 4=OWNERS, 3=ADMINS, 2=GAMEMASTERS, 1=MODERATORS, 0=default.
+     *
+     * @param player the player to receive the role packet
+     */
+    public static void sendPlayerRole(ServerPlayer player) {
         int permissionLevel;
-        if (player.getPermissions().hasPermission(DefaultPermissions.OWNERS)) {
+        if (player.permissions().hasPermission(Permissions.COMMANDS_OWNER)) {
             permissionLevel = 4;
-        } else if (player.getPermissions().hasPermission(DefaultPermissions.ADMINS)) {
+        } else if (player.permissions().hasPermission(Permissions.COMMANDS_ADMIN)) {
             permissionLevel = 3;
-        } else if (player.getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS)) {
+        } else if (player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
             permissionLevel = 2;
-        } else if (player.getPermissions().hasPermission(DefaultPermissions.MODERATORS)) {
+        } else if (player.permissions().hasPermission(Permissions.COMMANDS_MODERATOR)) {
             permissionLevel = 1;
         } else {
             permissionLevel = 0;
@@ -112,28 +164,33 @@ public class PacketsS2C {
         ServerPlayNetworking.send(player, payload);
     }
 
-
+    /**
+     * Registers all server-to-client and client-to-server payload types with Fabric API.
+     * Must be called during mod initialization.
+     */
     public static void registerPayloadsS() {
-        PayloadTypeRegistry.playS2C().register(EncounterContentPayloadS2C.ID, EncounterContentPayloadS2C.CODEC);
-        PayloadTypeRegistry.playS2C().register(EncounterEndPayloadS2C.ID, EncounterEndPayloadS2C.CODEC);
-        PayloadTypeRegistry.playS2C().register(EncounterEntityListPayloadS2C.ID, EncounterEntityListPayloadS2C.CODEC);
-        PayloadTypeRegistry.playS2C().register(EncounterStartPayloadS2C.ID, EncounterStartPayloadS2C.CODEC);
-        PayloadTypeRegistry.playS2C().register(PlayerFRSAttributesPayloadS2C.ID, PlayerFRSAttributesPayloadS2C.CODEC);
-        PayloadTypeRegistry.playS2C().register(QueueForwardEncounterEntityS2C.ID, QueueForwardEncounterEntityS2C.CODEC);
-        PayloadTypeRegistry.playS2C().register(QueueBackwardEncounterEntityS2C.ID, QueueBackwardEncounterEntityS2C.CODEC);
-        PayloadTypeRegistry.playS2C().register(PlayerRolePayloadS2C.ID, PlayerRolePayloadS2C.CODEC);
+        // S2C (Server to Client) payloads
+        PayloadTypeRegistry.clientboundPlay().register(EncounterContentPayloadS2C.TYPE, EncounterContentPayloadS2C.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(EncounterEndPayloadS2C.TYPE, EncounterEndPayloadS2C.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(EncounterEntityListPayloadS2C.TYPE, EncounterEntityListPayloadS2C.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(EncounterStartPayloadS2C.TYPE, EncounterStartPayloadS2C.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(PlayerFRSAttributesPayloadS2C.TYPE, PlayerFRSAttributesPayloadS2C.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(QueueForwardEncounterEntityS2C.TYPE, QueueForwardEncounterEntityS2C.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(QueueBackwardEncounterEntityS2C.TYPE, QueueBackwardEncounterEntityS2C.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(PlayerRolePayloadS2C.TYPE, PlayerRolePayloadS2C.STREAM_CODEC);
 
-        PayloadTypeRegistry.playC2S().register(AddEntitiesToEncounterPayloadC2S.ID, AddEntitiesToEncounterPayloadC2S.CODEC);
-        PayloadTypeRegistry.playC2S().register(ChatMessagePayloadC2S.ID, ChatMessagePayloadC2S.CODEC);
-        PayloadTypeRegistry.playC2S().register(CreateEncounterPayloadC2S.ID, CreateEncounterPayloadC2S.CODEC);
-        PayloadTypeRegistry.playC2S().register(DrawUpEncounterListPayloadC2S.ID, DrawUpEncounterListPayloadC2S.CODEC);
-        PayloadTypeRegistry.playC2S().register(DrawUpEntityListPayloadC2S.ID, DrawUpEntityListPayloadC2S.CODEC);
-        PayloadTypeRegistry.playC2S().register(EndEncounterPayloadC2S.ID, EndEncounterPayloadC2S.CODEC);
-        PayloadTypeRegistry.playC2S().register(NextTurnEncounterPayloadC2S.ID, NextTurnEncounterPayloadC2S.CODEC);
-        PayloadTypeRegistry.playC2S().register(RollStatPayloadC2S.ID, RollStatPayloadC2S.CODEC);
-        PayloadTypeRegistry.playC2S().register(StartEncounterPayloadC2S.ID, StartEncounterPayloadC2S.CODEC);
-        PayloadTypeRegistry.playC2S().register(QueueForwardEncounterEntityPayloadC2S.ID, QueueForwardEncounterEntityPayloadC2S.CODEC);
-        PayloadTypeRegistry.playC2S().register(QueueBackwardEncounterEntityPayloadC2S.ID, QueueBackwardEncounterEntityPayloadC2S.CODEC);
-        PayloadTypeRegistry.playC2S().register(RemoveEncounterEntitiesPayloadC2S.ID, RemoveEncounterEntitiesPayloadC2S.CODEC);
+        // C2S (Client to Server) payloads
+        PayloadTypeRegistry.serverboundPlay().register(AddEntitiesToEncounterPayloadC2S.TYPE, AddEntitiesToEncounterPayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(ChatMessagePayloadC2S.TYPE, ChatMessagePayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(CreateEncounterPayloadC2S.TYPE, CreateEncounterPayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(DrawUpEncounterListPayloadC2S.TYPE, DrawUpEncounterListPayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(DrawUpEntityListPayloadC2S.TYPE, DrawUpEntityListPayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(EndEncounterPayloadC2S.TYPE, EndEncounterPayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(NextTurnEncounterPayloadC2S.TYPE, NextTurnEncounterPayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(RollStatPayloadC2S.TYPE, RollStatPayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(StartEncounterPayloadC2S.TYPE, StartEncounterPayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(QueueForwardEncounterEntityPayloadC2S.TYPE, QueueForwardEncounterEntityPayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(QueueBackwardEncounterEntityPayloadC2S.TYPE, QueueBackwardEncounterEntityPayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(RemoveEncounterEntitiesPayloadC2S.TYPE, RemoveEncounterEntitiesPayloadC2S.STREAM_CODEC);
     }
 }

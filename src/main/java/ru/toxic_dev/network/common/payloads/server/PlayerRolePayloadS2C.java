@@ -1,21 +1,28 @@
 package ru.toxic_dev.network.common.payloads.server;
 
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import ru.toxic_dev.network.common.NetworkConstants;
 
-public record PlayerRolePayloadS2C(int permissionLevel) implements CustomPayload {
-    public static final Id<PlayerRolePayloadS2C> ID = new Id<>(NetworkConstants.ROLE_LEVEL);
+/**
+ * Server-to-client payload for sending a player's permission role level.
+ * Used to synchronize client-side UI elements based on player permissions.
+ *
+ * @param permissionLevel the numeric permission level (0-4, where 4 is owner, 0 is default)
+ */
+public record PlayerRolePayloadS2C(int permissionLevel) implements CustomPacketPayload {
 
-    public static final PacketCodec<PacketByteBuf, PlayerRolePayloadS2C> CODEC =
-            PacketCodec.of(
-                    (payload, buf) -> buf.writeInt(payload.permissionLevel),
+    public static final Type<PlayerRolePayloadS2C> TYPE = new Type<>(NetworkConstants.ROLE_LEVEL);
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, PlayerRolePayloadS2C> STREAM_CODEC =
+            StreamCodec.of(
+                    (buf, payload) -> buf.writeInt(payload.permissionLevel),
                     buf -> new PlayerRolePayloadS2C(buf.readInt())
             );
 
     @Override
-    public Id<? extends CustomPayload> getId() {
-        return ID;
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 }

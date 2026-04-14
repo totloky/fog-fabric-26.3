@@ -1,21 +1,27 @@
 package ru.toxic_dev.network.common.payloads.server;
 
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import ru.toxic_dev.network.common.NetworkConstants;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
 
 import java.util.Optional;
 import java.util.UUID;
 
-public record PlayerFRSAttributesPayloadS2C(FrsAttributesContainer container) implements CustomPayload {
-    public static final CustomPayload.Id<PlayerFRSAttributesPayloadS2C> ID =
-            new CustomPayload.Id<>(NetworkConstants.PLAYER_S2C_FRS_ATTRIBUTES_CONTAINER);
+/**
+ * Server-to-client payload for synchronizing a player's FRS attributes.
+ * Contains all character stats, health, mana, weight, actions, and encounter state.
+ *
+ * @param container the FrsAttributesContainer containing all player attribute data
+ */
+public record PlayerFRSAttributesPayloadS2C(FrsAttributesContainer container) implements CustomPacketPayload {
 
-    public static final PacketCodec<PacketByteBuf, PlayerFRSAttributesPayloadS2C> CODEC =
-            PacketCodec.of(
-                    (payload, buf) -> {
+    public static final Type<PlayerFRSAttributesPayloadS2C> TYPE = new Type<>(NetworkConstants.PLAYER_S2C_FRS_ATTRIBUTES_CONTAINER);
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, PlayerFRSAttributesPayloadS2C> STREAM_CODEC =
+            StreamCodec.of(
+                    (buf, payload) -> {
                         buf.writeInt(payload.container.getPhysique());
                         buf.writeInt(payload.container.getFlair());
                         buf.writeInt(payload.container.getAgility());
@@ -34,7 +40,7 @@ public record PlayerFRSAttributesPayloadS2C(FrsAttributesContainer container) im
                         buf.writeBoolean(payload.container.isEncounterInProgress());
                         Optional<UUID> uuidOptional = Optional.ofNullable(payload.container.getEncounter());
                         buf.writeBoolean(uuidOptional.isPresent());
-                        uuidOptional.ifPresent(buf::writeUuid);
+                        uuidOptional.ifPresent(buf::writeUUID);
                     },
                     buf -> new PlayerFRSAttributesPayloadS2C(
                             FrsAttributesContainer.builder()
@@ -48,16 +54,22 @@ public record PlayerFRSAttributesPayloadS2C(FrsAttributesContainer container) im
                     )
             );
 
-    public static UUID determinateActiveEncounter(PacketByteBuf buf) {
+    /**
+     * Reads and determines the active encounter UUID from the buffer if present.
+     *
+     * @param buf the buffer to read from
+     * @return the encounter UUID or null if not present
+     */
+    public static UUID determinateActiveEncounter(RegistryFriendlyByteBuf buf) {
         Optional<UUID> activeEncounter = Optional.empty();
         if (buf.readBoolean()) {
-            activeEncounter = Optional.of(buf.readUuid());
+            activeEncounter = Optional.of(buf.readUUID());
         }
         return activeEncounter.orElse(null);
     }
 
     @Override
-    public Id<? extends CustomPayload> getId() {
-        return ID;
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 }

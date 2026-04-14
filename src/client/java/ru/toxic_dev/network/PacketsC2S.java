@@ -1,11 +1,8 @@
 package ru.toxic_dev.network;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.player.Player;
 import ru.toxic_dev.network.common.payloads.client.*;
-import ru.toxic_dev.network.common.payloads.server.*;
 import ru.toxic_dev.ttrpg.Stats;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 
@@ -14,9 +11,19 @@ import java.util.stream.Collectors;
 
 import static ru.toxic_dev.FRSClient.CLIENT_CHAT_MANAGER;
 
-
+/**
+ * Utility class for sending client-to-server packets.
+ * Provides methods for sending chat messages, stat rolls, and encounter management requests.
+ */
 public class PacketsC2S {
-    public static void sendChatMessageC2S(PlayerEntity player, String content) {
+
+    /**
+     * Sends a chat message to the server.
+     *
+     * @param player the player sending the message
+     * @param content the message content
+     */
+    public static void sendChatMessageC2S(Player player, String content) {
         ChatMessagePayloadC2S payload = new ChatMessagePayloadC2S(
                 player.getDisplayName().getString(), content,
                 CLIENT_CHAT_MANAGER.getChannelIndex(), CLIENT_CHAT_MANAGER.getVolumeIndex());
@@ -24,24 +31,44 @@ public class PacketsC2S {
         ClientPlayNetworking.send(payload);
     }
 
-
+    /**
+     * Sends a stat roll request to the server.
+     *
+     * @param stat the stat to roll (PHYSIQUE, FLAIR, AGILITY, etc.)
+     */
     public static void rollStatC2S(Stats stat) {
         RollStatPayloadC2S payload = new RollStatPayloadC2S(stat);
         ClientPlayNetworking.send(payload);
     }
 
-
+    /**
+     * Requests to refresh the encounter list with nearby entities within the specified radius.
+     *
+     * @param encounterUuid the UUID of the encounter
+     * @param radius the radius in blocks to search for entities
+     */
     public static void drawUpEncounterListC2S(UUID encounterUuid, int radius) {
         DrawUpEncounterListPayloadC2S payload = new DrawUpEncounterListPayloadC2S(encounterUuid, radius);
         ClientPlayNetworking.send(payload);
     }
 
+    /**
+     * Requests a list of nearby entities that can be added to an encounter.
+     *
+     * @param encounterUuid the UUID of the encounter
+     * @param radius the radius in blocks to search for entities
+     */
     public static void drawUpEntityListC2S(UUID encounterUuid, int radius) {
         DrawUpEntityListPayloadC2S payload = new DrawUpEntityListPayloadC2S(encounterUuid, radius);
         ClientPlayNetworking.send(payload);
     }
 
-
+    /**
+     * Adds players/entities to an existing encounter.
+     *
+     * @param encounterUuid the UUID of the encounter
+     * @param images the list of entity images to add
+     */
     public static void addPlayersToEncounter(UUID encounterUuid, List<EncounterEntityImage> images) {
         List<UUID> entityUuidList = images.stream()
                 .map(EncounterEntityImage::getEntityUuid)
@@ -51,19 +78,34 @@ public class PacketsC2S {
         ClientPlayNetworking.send(payload);
     }
 
-
+    /**
+     * Moves an entity forward in the encounter turn order.
+     *
+     * @param encounterUuid the UUID of the encounter
+     * @param entityUuid the UUID of the entity to move forward
+     */
     public static void queueForwardEntity(UUID encounterUuid, UUID entityUuid) {
         QueueForwardEncounterEntityPayloadC2S payload = new QueueForwardEncounterEntityPayloadC2S(encounterUuid, entityUuid);
         ClientPlayNetworking.send(payload);
     }
 
-
+    /**
+     * Moves an entity backward in the encounter turn order.
+     *
+     * @param encounterUuid the UUID of the encounter
+     * @param entityUuid the UUID of the entity to move backward
+     */
     public static void queueBackwardEntity(UUID encounterUuid, UUID entityUuid) {
         QueueBackwardEncounterEntityPayloadC2S payload = new QueueBackwardEncounterEntityPayloadC2S(encounterUuid, entityUuid);
         ClientPlayNetworking.send(payload);
     }
 
-
+    /**
+     * Removes players/entities from an encounter.
+     *
+     * @param encounterUuid the UUID of the encounter
+     * @param images the list of entity images to remove
+     */
     public static void removePlayersFromEncounter(UUID encounterUuid, List<EncounterEntityImage> images) {
         List<UUID> entityUuidList = images.stream()
                 .map(EncounterEntityImage::getEntityUuid)
@@ -73,25 +115,39 @@ public class PacketsC2S {
         ClientPlayNetworking.send(payload);
     }
 
-
+    /**
+     * Requests to create a new encounter.
+     */
     public static void createEncounterC2S() {
         CreateEncounterPayloadC2S payload = new CreateEncounterPayloadC2S();
         ClientPlayNetworking.send(payload);
     }
 
-
+    /**
+     * Requests to start an encounter.
+     *
+     * @param encounterUuid the UUID of the encounter to start
+     */
     public static void startEncounterC2S(UUID encounterUuid) {
         StartEncounterPayloadC2S payload = new StartEncounterPayloadC2S(encounterUuid);
         ClientPlayNetworking.send(payload);
     }
 
-
+    /**
+     * Requests to advance to the next turn in an encounter.
+     *
+     * @param encounterUuid the UUID of the encounter
+     */
     public static void nextTurnEncounterC2S(UUID encounterUuid) {
         NextTurnEncounterPayloadC2S payload = new NextTurnEncounterPayloadC2S(encounterUuid);
         ClientPlayNetworking.send(payload);
     }
 
-
+    /**
+     * Requests to end an encounter.
+     *
+     * @param encounterUuid the UUID of the encounter to end
+     */
     public static void endEncounterC2S(UUID encounterUuid) {
         EndEncounterPayloadC2S payload = new EndEncounterPayloadC2S(encounterUuid);
         ClientPlayNetworking.send(payload);

@@ -2,111 +2,131 @@ package ru.toxic_dev.gui;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.*;
-import net.minecraft.client.gui.widget.*;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
 import ru.toxic_dev.gui.utils.FrsButtonWidget;
 import ru.toxic_dev.network.PacketsC2S;
-import ru.toxic_dev.ttrpg.*;
+import ru.toxic_dev.ttrpg.Stats;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
 import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
 
-
+/**
+ * Screen displaying the character sheet with stats, attributes, and action points.
+ * Allows players to view their character stats and roll for specific attributes.
+ */
 @Environment(EnvType.CLIENT)
 public class CharacterSheetScreen extends Screen {
-    private static final Identifier BACKGROUND = Identifier.of("frs:gui/textures/charsheet.png");
-    private static PlayerEntity player = MinecraftClient.getInstance().player;
+    private static final Identifier BACKGROUND = Identifier.fromNamespaceAndPath("frs", "gui/textures/charsheet.png");
+    private static final Player player = Minecraft.getInstance().player;
 
-    public CharacterSheetScreen() {
-        super(Text.literal("Character sheet"));
-    }
-
-    private FrsButtonWidget buttonDice; //109 UP 141 up
-    private ButtonWidget buttonCraft; //151 up 183 up
-    private ButtonWidget buttonInfo; // 193 up 225 up
-    private ButtonWidget buttonPhysique;
-    private ButtonWidget buttonFlair;
-    private ButtonWidget buttonAgility;
-    private ButtonWidget buttonConstitution;
-    private ButtonWidget buttonMind;
-    private ButtonWidget buttonSpirit;
+    private FrsButtonWidget buttonDice;
+    private Button buttonCraft;
+    private Button buttonInfo;
+    private Button buttonPhysique;
+    private Button buttonFlair;
+    private Button buttonAgility;
+    private Button buttonConstitution;
+    private Button buttonMind;
+    private Button buttonSpirit;
     private StatsButtonSelector statsButtonSelector = new StatsButtonSelector();
     private final int numberWidth = 11;
     private final int numberHeight = 17;
-    private FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(player);
+    private FrsAttributesContainer attributesContainer;
 
+    public CharacterSheetScreen() {
+        super(Component.literal("Character sheet"));
+        if (player != null) {
+            attributesContainer = PlayerFrsAttributesAccessor.getAttributes(player);
+        }
+    }
 
     @Override
     protected void init() {
+        if (attributesContainer == null) {
+            onClose();
+            return;
+        }
+
         buttonDice = new FrsButtonWidget(
-                width/2 + 17,
-                height/2 - 19,
+                width / 2 + 17,
+                height / 2 - 19,
                 101,
                 32,
-                Text.literal(""),
+                Component.literal(""),
                 button -> {
-                    if (statsButtonSelector.getSelectedStat() != null) PacketsC2S.rollStatC2S(statsButtonSelector.getSelectedStat());
+                    if (statsButtonSelector.getSelectedStat() != null) {
+                        PacketsC2S.rollStatC2S(statsButtonSelector.getSelectedStat());
+                    }
                 }
         );
 
-        buttonCraft = ButtonWidget.builder(Text.literal(""), button -> {
-
-                })
-                .dimensions(width/2 + 17, height/2 + 23, 101, 32)
+        buttonCraft = Button.builder(Component.literal(""), button -> {})
+                .bounds(width / 2 + 17, height / 2 + 23, 101, 32)
                 .build();
-        buttonInfo = ButtonWidget.builder(Text.literal(""), button -> {
 
-                })
-                .dimensions(width/2 + 17, height/2 + 65, 101, 32)
+        buttonInfo = Button.builder(Component.literal(""), button -> {})
+                .bounds(width / 2 + 17, height / 2 + 65, 101, 32)
                 .build();
-        buttonPhysique = ButtonWidget.builder(Text.literal(""), button -> {
+
+        buttonPhysique = Button.builder(Component.literal(""), button -> {
                     statsButtonSelector.setSelectedButton(buttonPhysique, Stats.PHYSIQUE);
                 })
-                .dimensions(width/2 - 83, height/2 - 39, 26, 26)
+                .bounds(width / 2 - 83, height / 2 - 39, 26, 26)
                 .build();
-        buttonFlair = ButtonWidget.builder(Text.literal(""), button -> {
+
+        buttonFlair = Button.builder(Component.literal(""), button -> {
                     statsButtonSelector.setSelectedButton(buttonFlair, Stats.FLAIR);
                 })
-                .dimensions(width/2 - 83, height/2 - 13, 26, 26)
+                .bounds(width / 2 - 83, height / 2 - 13, 26, 26)
                 .build();
-        buttonAgility = ButtonWidget.builder(Text.literal(""), button -> {
+
+        buttonAgility = Button.builder(Component.literal(""), button -> {
                     statsButtonSelector.setSelectedButton(buttonAgility, Stats.AGILITY);
                 })
-                .dimensions(width/2 - 83, height/2 + 13, 26, 26)
+                .bounds(width / 2 - 83, height / 2 + 13, 26, 26)
                 .build();
-        buttonConstitution = ButtonWidget.builder(Text.literal(""), button -> {
+
+        buttonConstitution = Button.builder(Component.literal(""), button -> {
                     statsButtonSelector.setSelectedButton(buttonConstitution, Stats.CONSTITUTION);
                 })
-                .dimensions(width/2 - 83, height/2 + 39, 26, 26)
+                .bounds(width / 2 - 83, height / 2 + 39, 26, 26)
                 .build();
-        buttonMind = ButtonWidget.builder(Text.literal(""), button -> {
+
+        buttonMind = Button.builder(Component.literal(""), button -> {
                     statsButtonSelector.setSelectedButton(buttonMind, Stats.MIND);
                 })
-                .dimensions(width/2 - 83, height/2 + 65, 26, 26)
+                .bounds(width / 2 - 83, height / 2 + 65, 26, 26)
                 .build();
-        buttonSpirit = ButtonWidget.builder(Text.literal(""), button -> {
+
+        buttonSpirit = Button.builder(Component.literal(""), button -> {
                     statsButtonSelector.setSelectedButton(buttonSpirit, Stats.SPIRIT);
                 })
-                .dimensions(width/2 - 83, height/2 + 91, 26, 26)
+                .bounds(width / 2 - 83, height / 2 + 91, 26, 26)
                 .build();
 
-        addSelectableChild(buttonDice);
-        addSelectableChild(buttonCraft);
-        addSelectableChild(buttonInfo);
-        addSelectableChild(buttonPhysique);
-        addSelectableChild(buttonFlair);
-        addSelectableChild(buttonAgility);
-        addSelectableChild(buttonConstitution);
-        addSelectableChild(buttonMind);
-        addSelectableChild(buttonSpirit);
+        addWidget(buttonDice);
+        addWidget(buttonCraft);
+        addWidget(buttonInfo);
+        addWidget(buttonPhysique);
+        addWidget(buttonFlair);
+        addWidget(buttonAgility);
+        addWidget(buttonConstitution);
+        addWidget(buttonMind);
+        addWidget(buttonSpirit);
     }
 
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+        if (attributesContainer == null) {
+            return;
+        }
+
         drawBackground(context);
 
         if (statsButtonSelector.getSelectedButton() != null) {
@@ -123,22 +143,20 @@ public class CharacterSheetScreen extends Screen {
         drawButtonOutlineIfHovered(context, buttonMind, mouseX, mouseY);
         drawButtonOutlineIfHovered(context, buttonSpirit, mouseX, mouseY);
 
-        drawStatValue(Stats.HEALTH, Stats.MAX_HEALTH, width/2 - 58, height/2 - 110, context);
-        drawStatValue(Stats.WEIGHT, Stats.MAX_WEIGHT, width/2 + 25, height/2 - 110, context);
-        drawStatValue(Stats.MANA, Stats.MAX_MANA, width/2 -58, height/2 - 76, context);
-        drawStatValue(attributesContainer.getPhysique(), height/2 - 34, context);
-        drawStatValue(attributesContainer.getFlair(), height/2 - 8, context);
-        drawStatValue(attributesContainer.getAgility(), height/2 + 18, context);
-        drawStatValue(attributesContainer.getConstitution(), height/2 + 44, context);
-        drawStatValue(attributesContainer.getMind(), height/2 + 70, context);
-        drawStatValue(attributesContainer.getSpirit(), height/2 + 96, context);
+        drawStatValue(Stats.HEALTH, Stats.MAX_HEALTH, width / 2 - 58, height / 2 - 110, context);
+        drawStatValue(Stats.WEIGHT, Stats.MAX_WEIGHT, width / 2 + 25, height / 2 - 110, context);
+        drawStatValue(Stats.MANA, Stats.MAX_MANA, width / 2 - 58, height / 2 - 76, context);
+        drawStatValue(attributesContainer.getPhysique(), height / 2 - 34, context);
+        drawStatValue(attributesContainer.getFlair(), height / 2 - 8, context);
+        drawStatValue(attributesContainer.getAgility(), height / 2 + 18, context);
+        drawStatValue(attributesContainer.getConstitution(), height / 2 + 44, context);
+        drawStatValue(attributesContainer.getMind(), height / 2 + 70, context);
+        drawStatValue(attributesContainer.getSpirit(), height / 2 + 96, context);
 
         drawActionPoints(context);
     }
 
-
-
-    private void drawButtonOutlineIfHovered(DrawContext context, ButtonWidget widget, int mouseX, int mouseY) {
+    private void drawButtonOutlineIfHovered(GuiGraphicsExtractor context, Button widget, int mouseX, int mouseY) {
         if (widget.isMouseOver(mouseX, mouseY)) {
             int u = 349;
             int v = 52;
@@ -148,16 +166,15 @@ public class CharacterSheetScreen extends Screen {
             } else if (widget.equals(buttonCraft)) {
                 u = 296;
                 v = 151;
-            }  else if (widget.equals(buttonInfo)) {
+            } else if (widget.equals(buttonInfo)) {
                 u = 296;
                 v = 193;
             }
-
-            context.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND, widget.getX(), widget.getY(), u, v, widget.getWidth(), widget.getHeight(), 512, 256);
+            context.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, widget.getX(), widget.getY(), u, v, widget.getWidth(), widget.getHeight(), 512, 256);
         }
     }
 
-    private void drawButtonOutlineIfHoveredOrPressed(DrawContext context, FrsButtonWidget widget, int mouseX, int mouseY) {
+    private void drawButtonOutlineIfHoveredOrPressed(GuiGraphicsExtractor context, FrsButtonWidget widget, int mouseX, int mouseY) {
         if (widget.isMouseOver(mouseX, mouseY) || widget.isPressed()) {
             int u = 296;
             int v = 109;
@@ -165,59 +182,57 @@ public class CharacterSheetScreen extends Screen {
             if (widget.isPressed()) {
                 u = 401;
             }
-
-            context.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND, widget.getX(), widget.getY(), u, v, widget.getWidth(), widget.getHeight(), 512, 256);
+            context.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, widget.getX(), widget.getY(), u, v, widget.getWidth(), widget.getHeight(), 512, 256);
         }
     }
 
-    private void drawBackground(DrawContext context) {
-        context.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND, width/2 - 128, height/2 - 128, 0, 0, 256, 256, 512, 256);
+    private void drawBackground(GuiGraphicsExtractor context) {
+        context.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, width / 2 - 128, height / 2 - 128, 0, 0, 256, 256, 512, 256);
     }
 
-    private void drawSelectedButton(DrawContext context, ButtonWidget widget) {
-        context.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND, widget.getX(), widget.getY(), 349, 0, widget.getWidth(), widget.getHeight(), 512, 256);
+    private void drawSelectedButton(GuiGraphicsExtractor context, Button widget) {
+        context.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, widget.getX(), widget.getY(), 349, 0, widget.getWidth(), widget.getHeight(), 512, 256);
     }
 
-    private void drawStatValue(Stats currentAttribute, Stats maxAttribute, int numberX, int numberY, DrawContext context) { // Stats currentStat
+    private void drawStatValue(Stats currentAttribute, Stats maxAttribute, int numberX, int numberY, GuiGraphicsExtractor context) {
         char[] statValueChar;
         int tempNumberX = numberX;
 
-
         statValueChar = String.valueOf(attributesContainer.getStatValue(currentAttribute)).toCharArray();
 
-        for (int i = statValueChar.length-1; i >= 0; i--) {
+        for (int i = statValueChar.length - 1; i >= 0; i--) {
             int[] numberPositionCoordinates = selectDigit(Integer.parseInt(String.valueOf(statValueChar[i])), numberY);
-            context.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND, tempNumberX, numberY, numberPositionCoordinates[0], numberPositionCoordinates[1], numberWidth, numberHeight, 512, 256);
+            context.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, tempNumberX, numberY, numberPositionCoordinates[0], numberPositionCoordinates[1], numberWidth, numberHeight, 512, 256);
             tempNumberX -= 11;
         }
+
         statValueChar = String.valueOf(attributesContainer.getStatValue(maxAttribute)).toCharArray();
         tempNumberX = numberX + 22;
         for (char c : statValueChar) {
             int[] numberPositionCoordinates = selectDigit(Integer.parseInt(String.valueOf(c)), numberY);
-            context.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND, tempNumberX, numberY, numberPositionCoordinates[0], numberPositionCoordinates[1], numberWidth, numberHeight, 512, 256);
+            context.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, tempNumberX, numberY, numberPositionCoordinates[0], numberPositionCoordinates[1], numberWidth, numberHeight, 512, 256);
             tempNumberX += 11;
         }
     }
 
-    private void drawStatValue(int statValue, int numberY, DrawContext context) {
+    private void drawStatValue(int statValue, int numberY, GuiGraphicsExtractor context) {
         char[] statValueChar = String.valueOf(statValue).toCharArray();
-        int numberX = statValueChar.length == 1 ? width/2 - 75 : width/2 - 81;
+        int numberX = statValueChar.length == 1 ? width / 2 - 75 : width / 2 - 81;
         for (char c : statValueChar) {
             int[] numberPositionCoordinates = selectDigit(Integer.parseInt(String.valueOf(c)), numberY);
-            context.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND, numberX, numberY, numberPositionCoordinates[0], numberPositionCoordinates[1], numberWidth, numberHeight, 512, 256);
+            context.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, numberX, numberY, numberPositionCoordinates[0], numberPositionCoordinates[1], numberWidth, numberHeight, 512, 256);
             numberX += 11;
         }
     }
 
-    private void drawActionPoints(DrawContext context) {
+    private void drawActionPoints(GuiGraphicsExtractor context) {
         if (attributesContainer.getPrimaryActions() > 0) {
-            context.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND, width/2 + 31, height/2 - 77, 352, 27, 21, 20, 512, 256);
+            context.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, width / 2 + 31, height / 2 - 77, 352, 27, 21, 20, 512, 256);
         }
         if (attributesContainer.getSecondaryActions() > 0) {
-            context.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND, width/2 + 37, height/2 - 65, 375, 39, 9, 8, 512, 256);
+            context.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, width / 2 + 37, height / 2 - 65, 375, 39, 9, 8, 512, 256);
         }
     }
-
 
     private int[] selectDigit(int number, int numberY) {
         int u = 394;
@@ -243,13 +258,14 @@ public class CharacterSheetScreen extends Screen {
                 v = 225;
             }
         }
-
-        return new int[]{u,v};
+        return new int[]{u, v};
     }
 
-
+    /**
+     * Inner class for managing selected stat button state.
+     */
     private class StatsButtonSelector {
-        private ButtonWidget selectedButton;
+        private Button selectedButton;
         private Stats selectedStat;
 
         StatsButtonSelector() {
@@ -257,7 +273,7 @@ public class CharacterSheetScreen extends Screen {
             selectedStat = null;
         }
 
-        public void setSelectedButton(ButtonWidget selectedButton, Stats selectedStat) {
+        public void setSelectedButton(Button selectedButton, Stats selectedStat) {
             if (this.selectedButton == selectedButton) {
                 this.selectedButton = null;
                 this.selectedStat = null;
@@ -267,10 +283,12 @@ public class CharacterSheetScreen extends Screen {
             }
         }
 
-        public ButtonWidget getSelectedButton() {
+        public Button getSelectedButton() {
             return this.selectedButton;
         }
 
-        public Stats getSelectedStat() {return this.selectedStat;}
+        public Stats getSelectedStat() {
+            return this.selectedStat;
+        }
     }
 }
