@@ -4,18 +4,21 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
+import net.minecraft.world.item.ItemStack;
+import ru.toxic_dev.data_components.FrsDataComponents;
+import ru.toxic_dev.ttrpg.attributes.FrsAttributesAccessor;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
 import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
-import ru.toxic_dev.ttrpg.Stats;
+import ru.toxic_dev.ttrpg.attributes.StrictStats;
 
 import java.util.Arrays;
 
 public class RollingUtil {
-    public static MutableComponent rollStat(Stats stat, Player player) {
+    public static MutableComponent rollStat(StrictStats stat, Player player) {
         MutableComponent resultText = Component.literal("");
         DiceResultPairUtil diceResult = rollDice(2, 6);
         FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(player);
-        int statValue = attributesContainer.getStatValue(stat);
+        int statValue = attributesContainer.getStrictStatValue(stat);
         int resultNum = Integer.parseInt(diceResult.getResultNumber()) + statValue;
 
         MutableComponent resultNumText = Component.literal("=" + resultNum).withStyle(ChatFormatting.GOLD);
@@ -24,7 +27,15 @@ public class RollingUtil {
         return resultText.append(diceResultText).append(statText).append(resultNumText);
     }
 
-    public static void rollWeapon() {
+    public static MutableComponent rollWeapon(ItemStack stack, Player player) {
+        String expression = stack.get(FrsDataComponents.WEAPON_FORMULA);
+        for (StrictStats stat: StrictStats.values()) {
+            if (expression.contains(stat.getName())) {
+                FrsAttributesContainer container = PlayerFrsAttributesAccessor.getAttributes(player);
+                expression = expression.replace(stat.getName(), String.valueOf(container.getStrictStatValue(stat)));
+            }
+        }
+        return rollExpression(expression);
     }
 
     /**

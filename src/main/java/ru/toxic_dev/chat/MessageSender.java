@@ -3,10 +3,8 @@ package ru.toxic_dev.chat;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import ru.toxic_dev.FRS;
 import ru.toxic_dev.chat.enums.ChatChannels;
-import ru.toxic_dev.chat.enums.ChatVolume;
-import ru.toxic_dev.ttrpg.Stats;
+import ru.toxic_dev.chat.enums.ChatVolumes;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -24,15 +22,15 @@ public class MessageSender {
      * @param server the Minecraft server instance
      * @param sender the player who sent the message
      */
-    public static void sendMessage(IMessageBuilder messageBuilder, MinecraftServer server, ServerPlayer sender) {
+    public static void sendMessage(MessageBuilder messageBuilder, MinecraftServer server, ServerPlayer sender) {
         boolean needRange = true;
         double range = 15.0;
 
         Collection<ServerPlayer> playerList = new ArrayList<>();
-        if (messageBuilder.getChatVolume() == ChatVolume.DIVINE_VOICE) {
+        if (messageBuilder.getChatVolume() == ChatVolumes.DIVINE_VOICE) {
             playerList = PlayerLookup.all(server);
             needRange = false;
-        } else if (messageBuilder.getChatVolume() == ChatVolume.WORLD) {
+        } else if (messageBuilder.getChatVolume() == ChatVolumes.WORLD) {
             playerList = PlayerLookup.level(sender.level());
             needRange = false;
         } else if (messageBuilder.getChatChannel() == ChatChannels.GM) {

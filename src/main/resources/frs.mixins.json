@@ -3,7 +3,10 @@
 	"package": "ru.toxic_dev.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
-		"PlayerEntityMixin"
+		"ServerPlayerMixin",
+		"PlayerMixin",
+		"ItemsMixin",
+		"InventoryChangeTriggerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

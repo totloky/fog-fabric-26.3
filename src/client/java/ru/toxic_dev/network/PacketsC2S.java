@@ -1,13 +1,15 @@
 package ru.toxic_dev.network;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import ru.toxic_dev.network.common.payloads.client.*;
-import ru.toxic_dev.ttrpg.Stats;
+import ru.toxic_dev.ttrpg.WeaponActionTypes;
+import ru.toxic_dev.ttrpg.attributes.StrictStats;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static ru.toxic_dev.FRSClient.CLIENT_CHAT_MANAGER;
 
@@ -36,7 +38,7 @@ public class PacketsC2S {
      *
      * @param stat the stat to roll (PHYSIQUE, FLAIR, AGILITY, etc.)
      */
-    public static void rollStatC2S(Stats stat) {
+    public static void rollStatC2S(StrictStats stat) {
         RollStatPayloadC2S payload = new RollStatPayloadC2S(stat);
         ClientPlayNetworking.send(payload);
     }
@@ -150,6 +152,16 @@ public class PacketsC2S {
      */
     public static void endEncounterC2S(UUID encounterUuid) {
         EndEncounterPayloadC2S payload = new EndEncounterPayloadC2S(encounterUuid);
+        ClientPlayNetworking.send(payload);
+    }
+
+    public static void weaponInteractionC2S(ItemStack stack, WeaponActionTypes actionType) {
+        ItemStackAttackPayloadC2S payload = new ItemStackAttackPayloadC2S(stack, actionType);
+        ClientPlayNetworking.send(payload);
+    }
+
+    public static void weaponTargetedInteractionC2S(ItemStack stack, WeaponActionTypes actionType, Entity target) {
+        ItemStackTargetedAttackPayloadC2S payload = new ItemStackTargetedAttackPayloadC2S(stack, actionType, target.getUUID());
         ClientPlayNetworking.send(payload);
     }
 }

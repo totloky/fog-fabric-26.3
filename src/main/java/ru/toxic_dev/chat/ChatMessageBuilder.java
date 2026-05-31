@@ -3,7 +3,7 @@ package ru.toxic_dev.chat;
 import net.minecraft.network.chat.*;
 import net.minecraft.ChatFormatting;
 import ru.toxic_dev.chat.enums.ChatChannels;
-import ru.toxic_dev.chat.enums.ChatVolume;
+import ru.toxic_dev.chat.enums.ChatVolumes;
 import ru.toxic_dev.utils.ChatPairUtil;
 
 /**
@@ -11,13 +11,13 @@ import ru.toxic_dev.utils.ChatPairUtil;
  * Supports volume prefixes (!, !!, !!!, =, ==, ===) and channel prefixes (_, -, #).
  * Handles different formatting for OOC, GM, ACTION, and regular chat messages.
  */
-public class ChatMessageBuilder implements IMessageBuilder {
+public class ChatMessageBuilder implements MessageBuilder {
 
-    MutableComponent result;
-    String playerName;
-    String message;
-    ChatVolume chatVolume;
-    ChatChannels chatChannel;
+    private MutableComponent result;
+    private String playerName;
+    private String message;
+    private ChatVolumes chatVolume;
+    private ChatChannels chatChannel;
 
     /**
      * Default constructor for ChatMessageBuilder.
@@ -33,7 +33,7 @@ public class ChatMessageBuilder implements IMessageBuilder {
      * @param chatChannels the chat channel for the message
      * @param chatVolume the volume/range of the message
      */
-    public ChatMessageBuilder(String playerName, String message, ChatChannels chatChannels, ChatVolume chatVolume) {
+    public ChatMessageBuilder(String playerName, String message, ChatChannels chatChannels, ChatVolumes chatVolume) {
         this.playerName = playerName;
         this.message = message;
         this.chatVolume = chatVolume;
@@ -48,7 +48,7 @@ public class ChatMessageBuilder implements IMessageBuilder {
      * then formatting according to channel type.
      */
     public void assembleMessage() {
-        ChatPairUtil<ChatVolume> chatPairVolume = volumeByPrefix(chatVolume, message);
+        ChatPairUtil<ChatVolumes> chatPairVolume = volumeByPrefix(chatVolume, message);
         message = chatPairVolume.getMessage();
         chatVolume = chatPairVolume.getParam();
         ChatPairUtil<ChatChannels> chatPairChannel = channelByPrefix(chatChannel, message);
@@ -72,7 +72,7 @@ public class ChatMessageBuilder implements IMessageBuilder {
             MutableComponent playerNameComponent = Component.literal(this.playerName).withStyle(ChatFormatting.GREEN);
             result.append(playerNameComponent);
 
-            if (chatVolume != ChatVolume.SPEECH) {
+            if (chatVolume != ChatVolumes.SPEECH) {
                 MutableComponent prefix = Component.literal("");
                 prefix = switch (chatVolume) {
                     case SHOUT -> Component.translatable("frs.text.chat_prefix_shout").withStyle(ChatFormatting.RED);
@@ -99,25 +99,25 @@ public class ChatMessageBuilder implements IMessageBuilder {
      * @param message the message to check for prefixes
      * @return a ChatPairUtil containing the detected volume and cleaned message
      */
-    public static ChatPairUtil<ChatVolume> volumeByPrefix(ChatVolume volume, String message) {
+    public static ChatPairUtil<ChatVolumes> volumeByPrefix(ChatVolumes volume, String message) {
         String messageResult = message;
         if (message.indexOf("!!!") == 0) {
-            volume = ChatVolume.SHOUT;
+            volume = ChatVolumes.SHOUT;
             messageResult = message.replaceFirst("!!!", "");
         } else if (message.indexOf("!!") == 0) {
-            volume = ChatVolume.YELL;
+            volume = ChatVolumes.YELL;
             messageResult = message.replaceFirst("!!", "");
         } else if (message.indexOf("!") == 0) {
-            volume = ChatVolume.LOUD;
+            volume = ChatVolumes.LOUD;
             messageResult = message.replaceFirst("!", "");
         } else if (message.indexOf("===") == 0) {
-            volume = ChatVolume.WHISPER;
+            volume = ChatVolumes.WHISPER;
             messageResult = message.replaceFirst("===", "");
         } else if (message.indexOf("==") == 0) {
-            volume = ChatVolume.QUIET;
+            volume = ChatVolumes.QUIET;
             messageResult = message.replaceFirst("==", "");
         } else if (message.indexOf("=") == 0) {
-            volume = ChatVolume.IN_A_LOW_VOICE;
+            volume = ChatVolumes.IN_A_LOW_VOICE;
             messageResult = message.replaceFirst("=", "");
         }
 
@@ -165,7 +165,7 @@ public class ChatMessageBuilder implements IMessageBuilder {
      *
      * @return the ChatVolume enum value
      */
-    public ChatVolume getChatVolume() {
+    public ChatVolumes getChatVolume() {
         return chatVolume;
     }
 

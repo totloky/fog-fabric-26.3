@@ -9,7 +9,7 @@ import net.minecraft.ChatFormatting;
 import ru.toxic_dev.chat.MessageSender;
 import ru.toxic_dev.chat.RollMessageBuilder;
 import ru.toxic_dev.chat.enums.ChatChannels;
-import ru.toxic_dev.chat.enums.ChatVolume;
+import ru.toxic_dev.chat.enums.ChatVolumes;
 import ru.toxic_dev.utils.RollingUtil;
 
 /**
@@ -41,7 +41,7 @@ public class CommandRoll {
                                     context.getSource().getDisplayName().getString(),
                                     mutableText,
                                     ChatChannels.ROLL,
-                                    ChatVolume.SPEECH);
+                                    ChatVolumes.SPEECH);
                             MessageSender.sendMessage(rollMessageBuilder, context.getSource().getServer(), context.getSource().getPlayer());
                         }
                         return 1;

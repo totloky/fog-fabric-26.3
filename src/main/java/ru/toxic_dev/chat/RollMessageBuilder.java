@@ -4,25 +4,19 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
 import ru.toxic_dev.chat.enums.ChatChannels;
-import ru.toxic_dev.chat.enums.ChatVolume;
+import ru.toxic_dev.chat.enums.ChatVolumes;
 
 /**
  * Builder class for constructing formatted dice roll messages.
  * Creates messages with a [DICE] prefix, player name, and roll result.
  */
-public class RollMessageBuilder implements IMessageBuilder {
+public class RollMessageBuilder implements MessageBuilder {
 
-    MutableComponent result;
-    String playerName;
-    MutableComponent message;
-    ChatVolume chatVolume;
-    ChatChannels chatChannel;
-
-    /**
-     * Default constructor for RollMessageBuilder.
-     */
-    public RollMessageBuilder() {
-    }
+    private MutableComponent result;
+    private String playerName;
+    private MutableComponent message;
+    private ChatVolumes chatVolume;
+    private ChatChannels chatChannel;
 
     /**
      * Constructs a RollMessageBuilder with the specified parameters.
@@ -32,7 +26,7 @@ public class RollMessageBuilder implements IMessageBuilder {
      * @param chatChannels the chat channel for the message
      * @param chatVolume the volume/range of the message
      */
-    public RollMessageBuilder(String playerName, MutableComponent message, ChatChannels chatChannels, ChatVolume chatVolume) {
+    public RollMessageBuilder(String playerName, MutableComponent message, ChatChannels chatChannels, ChatVolumes chatVolume) {
         this.playerName = playerName;
         this.message = message;
         this.chatVolume = chatVolume;
@@ -65,7 +59,7 @@ public class RollMessageBuilder implements IMessageBuilder {
      *
      * @return the ChatVolume enum value
      */
-    public ChatVolume getChatVolume() {
+    public ChatVolumes getChatVolume() {
         return chatVolume;
     }
 

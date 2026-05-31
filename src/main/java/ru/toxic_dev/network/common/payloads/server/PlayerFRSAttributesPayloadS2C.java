@@ -28,14 +28,14 @@ public record PlayerFRSAttributesPayloadS2C(FrsAttributesContainer container) im
                         buf.writeInt(payload.container.getConstitution());
                         buf.writeInt(payload.container.getMind());
                         buf.writeInt(payload.container.getSpirit());
-                        buf.writeInt(payload.container.getHealth());
-                        buf.writeInt(payload.container.getMaxHealth());
-                        buf.writeInt(payload.container.getMana());
-                        buf.writeInt(payload.container.getMaxMana());
-                        buf.writeInt(payload.container.getWeight());
-                        buf.writeInt(payload.container.getMaxWeight());
-                        buf.writeInt(payload.container.getPrimaryActions());
-                        buf.writeInt(payload.container.getSecondaryActions());
+                        buf.writeFloat(payload.container.getHealth());
+                        buf.writeFloat(payload.container.getMaxHealth());
+                        buf.writeFloat(payload.container.getMana());
+                        buf.writeFloat(payload.container.getMaxMana());
+                        buf.writeFloat(payload.container.getWeight());
+                        buf.writeFloat(payload.container.getMaxWeight());
+                        buf.writeFloat(payload.container.getPrimaryActions());
+                        buf.writeFloat(payload.container.getSecondaryActions());
 
                         buf.writeBoolean(payload.container.isEncounterInProgress());
                         Optional<UUID> uuidOptional = Optional.ofNullable(payload.container.getEncounter());
@@ -45,10 +45,10 @@ public record PlayerFRSAttributesPayloadS2C(FrsAttributesContainer container) im
                     buf -> new PlayerFRSAttributesPayloadS2C(
                             FrsAttributesContainer.builder()
                                     .stats(buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt())
-                                    .health(buf.readInt(), buf.readInt())
-                                    .mana(buf.readInt(), buf.readInt())
-                                    .weight(buf.readInt(), buf.readInt())
-                                    .actions(buf.readInt(), buf.readInt())
+                                    .health(buf.readFloat(), buf.readFloat())
+                                    .mana(buf.readFloat(), buf.readFloat())
+                                    .weight(buf.readFloat(), buf.readFloat())
+                                    .actions(buf.readFloat(), buf.readFloat())
                                     .encounter(buf.readBoolean(), determinateActiveEncounter(buf))
                                     .build()
                     )

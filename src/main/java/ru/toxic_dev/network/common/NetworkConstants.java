@@ -19,6 +19,7 @@ public class NetworkConstants {
 
     // TTRPG Zone - Player Attributes
     public static final Identifier PLAYER_S2C_FRS_ATTRIBUTES_CONTAINER = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "player_s2c_frs_attributes_container");
+    public static final Identifier PLAYER_S2C_FRS_ATTRIBUTE_UPDATE = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "player_s2c_frs_attribute_update");
 
     // Encounter S2C (Server to Client) Zone
     public static final Identifier ENCOUNTER_S2C_CONTENT = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_s2c_content");
@@ -39,4 +40,7 @@ public class NetworkConstants {
     public static final Identifier ENCOUNTER_C2S_QUEUE_FORWARD_ENTITY = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_c2s_queue_forward_entity");
     public static final Identifier ENCOUNTER_C2S_QUEUE_BACKWARD_ENTITY = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_c2s_queue_backward_entity");
     public static final Identifier ENCOUNTER_C2S_REMOVE_ENTITIES = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_c2s_remove_entities");
+
+    public static final Identifier WEAPON_INTERACTION = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "weapon_c2s_interaction");
+    public static final Identifier WEAPON_TARGETED_INTERACTION = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "weapon_c2s_targeted_interaction");;
 }

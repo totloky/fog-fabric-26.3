@@ -1,6 +1,6 @@
 package ru.toxic_dev.chat.enums;
 
-public enum ChatVolume implements IChatParam {
+public enum ChatVolumes implements IChatParam {
     WHISPER,
     QUIET,
     IN_A_LOW_VOICE,

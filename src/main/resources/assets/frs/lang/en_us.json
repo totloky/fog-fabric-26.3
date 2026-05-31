@@ -14,5 +14,13 @@
   "frs.text.chat_stat_agility": "agility ",
   "frs.text.chat_stat_constitution": "constitution ",
   "frs.text.chat_stat_mind": "mind ",
-    "frs.text.chat_stat_spirit": "spirit "
+  "frs.text.chat_stat_spirit": "spirit ",
+
+  "frs.text.action.use": "using",
+  "frs.text.action.attack": "attacks",
+  "frs.text.action.heal": "heals",
+
+  "effect.frs.jump_reduction": "Jump reduction",
+
+  "item.frs.weight.info": "Weight: %1$s"
 }

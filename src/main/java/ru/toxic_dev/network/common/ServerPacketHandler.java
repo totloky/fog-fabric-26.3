@@ -1,25 +1,27 @@
 package ru.toxic_dev.network.common;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.commands.Commands;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import ru.toxic_dev.FRS;
 import ru.toxic_dev.chat.ChatMessageBuilder;
 import ru.toxic_dev.chat.MessageSender;
 import ru.toxic_dev.chat.RollMessageBuilder;
+import ru.toxic_dev.chat.WeaponMessageBuilder;
 import ru.toxic_dev.chat.enums.ChatChannels;
-import ru.toxic_dev.chat.enums.ChatVolume;
+import ru.toxic_dev.chat.enums.ChatVolumes;
+import ru.toxic_dev.data_components.FrsDataComponents;
 import ru.toxic_dev.network.common.payloads.client.*;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
 import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 import ru.toxic_dev.ttrpg.encounter.EncounterServer;
-import ru.toxic_dev.ttrpg.Stats;
+import ru.toxic_dev.ttrpg.attributes.StrictStats;
 import ru.toxic_dev.ttrpg.encounter.ServerEncounterEntityImage;
 import ru.toxic_dev.utils.EncounterUtil;
 import ru.toxic_dev.utils.RollingUtil;
@@ -44,7 +46,7 @@ public class ServerPacketHandler {
                     String playerName = payload.playerDisplayName();
                     String message = payload.content();
                     ChatChannels channel = channelByIndex(payload.channelIndex());
-                    ChatVolume volume = volumeByIndex(payload.volumeIndex());
+                    ChatVolumes volume = volumeByIndex(payload.volumeIndex());
                     ChatMessageBuilder chatMessageBuilder = new ChatMessageBuilder(playerName, message, channel, volume);
                     MessageSender.sendMessage(chatMessageBuilder, context.server(), context.player());
                 });
@@ -52,14 +54,14 @@ public class ServerPacketHandler {
         // Stat roll handler
         ServerPlayNetworking.registerGlobalReceiver(RollStatPayloadC2S.TYPE,
                 (payload, context) -> {
-                    Stats stat = payload.stat();
+                    StrictStats stat = payload.stat();
 
                     MutableComponent diceResult = RollingUtil.rollStat(stat, context.player());
-                    MutableComponent rolledStat = Component.translatable("frs.text.chat_stat_" + stat.getDataBaseColumn());
+                    MutableComponent rolledStat = Component.translatable("frs.text.chat_stat_" + stat.getName());
                     MutableComponent message = Component.literal("");
                     message.append(Component.translatable("frs.text.chat_stat_check").withStyle(ChatFormatting.GOLD))
                             .append(rolledStat.withStyle(ChatFormatting.DARK_AQUA)).append(diceResult);
-                    RollMessageBuilder rollMessageBuilder = new RollMessageBuilder(context.player().getName().getString(), message, ChatChannels.ROLL, ChatVolume.LOUD);
+                    RollMessageBuilder rollMessageBuilder = new RollMessageBuilder(context.player().getName().getString(), message, ChatChannels.ROLL, ChatVolumes.LOUD);
                     MessageSender.sendMessage(rollMessageBuilder, context.server(), context.player());
                 });
 
@@ -228,6 +230,44 @@ public class ServerPacketHandler {
                     encounter.endEncounter();
                     PacketsS2C.sendEncounterEnd(encounter.getRecipients(), encounter.getEncounterUUID());
                 });
+
+        //Item usage
+        ServerPlayNetworking.registerGlobalReceiver(ItemStackAttackPayloadC2S.TYPE,
+                (payload, context) -> {
+                    ItemStack stack = payload.stack();
+                    if (stack.has(FrsDataComponents.WEAPON_FORMULA)) {
+                        MutableComponent mutableText = RollingUtil.rollWeapon(stack, context.player());
+                        WeaponMessageBuilder weaponMessageBuilder = new WeaponMessageBuilder(
+                                context.player().getDisplayName(),
+                                null,
+                                stack.getStyledHoverName(),
+                                mutableText,
+                                payload.actionType(),
+                                ChatChannels.ROLL,
+                                ChatVolumes.SPEECH);
+                        MessageSender.sendMessage(weaponMessageBuilder, context.server(), context.player());
+                    }
+                });
+
+
+        //Item usage
+        ServerPlayNetworking.registerGlobalReceiver(ItemStackTargetedAttackPayloadC2S.TYPE,
+                (payload, context) -> {
+                    ItemStack stack = payload.stack();
+                    if (stack.has(FrsDataComponents.WEAPON_FORMULA)) {
+                        Entity target = context.player().level().getEntity(payload.targetUuid());
+                        MutableComponent mutableText = RollingUtil.rollWeapon(stack, context.player());
+                        WeaponMessageBuilder weaponMessageBuilder = new WeaponMessageBuilder(
+                                context.player().getDisplayName(),
+                                target.getDisplayName(),
+                                stack.getStyledHoverName(),
+                                mutableText,
+                                payload.actionType(),
+                                ChatChannels.ROLL,
+                                ChatVolumes.SPEECH);
+                        MessageSender.sendMessage(weaponMessageBuilder, context.server(), context.player());
+                    }
+                });
     }
 
     /**
@@ -251,18 +291,18 @@ public class ServerPacketHandler {
      * @param index the volume index (2=WHISPER, 3=QUIET, 4=IN_A_LOW_VOICE, 5=LOUD, 6=YELL, 7=SHOUT, 8=WORLD, 9=DIVINE_VOICE, 10=CUSTOM, default=SPEECH)
      * @return the matching ChatVolume enum value
      */
-    public static ChatVolume volumeByIndex(int index) {
+    public static ChatVolumes volumeByIndex(int index) {
         return switch (index) {
-            case 2 -> ChatVolume.WHISPER;
-            case 3 -> ChatVolume.QUIET;
-            case 4 -> ChatVolume.IN_A_LOW_VOICE;
-            case 5 -> ChatVolume.LOUD;
-            case 6 -> ChatVolume.YELL;
-            case 7 -> ChatVolume.SHOUT;
-            case 8 -> ChatVolume.WORLD;
-            case 9 -> ChatVolume.DIVINE_VOICE;
-            case 10 -> ChatVolume.CUSTOM;
-            default -> ChatVolume.SPEECH;
+            case 2 -> ChatVolumes.WHISPER;
+            case 3 -> ChatVolumes.QUIET;
+            case 4 -> ChatVolumes.IN_A_LOW_VOICE;
+            case 5 -> ChatVolumes.LOUD;
+            case 6 -> ChatVolumes.YELL;
+            case 7 -> ChatVolumes.SHOUT;
+            case 8 -> ChatVolumes.WORLD;
+            case 9 -> ChatVolumes.DIVINE_VOICE;
+            case 10 -> ChatVolumes.CUSTOM;
+            default -> ChatVolumes.SPEECH;
         };
     }
 }

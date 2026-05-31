@@ -3,7 +3,8 @@
 	"package": "ru.toxic_dev.mixin.client",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
-		"ChatMessageClientMixin"
+		"ChatMessageClientMixin",
+		"ItemMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

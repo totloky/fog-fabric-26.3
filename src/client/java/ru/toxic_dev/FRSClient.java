@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import org.lwjgl.glfw.GLFW;
 import ru.toxic_dev.chat.ClientChatManager;
 import ru.toxic_dev.chat.enums.ChatChannels;
-import ru.toxic_dev.chat.enums.ChatVolume;
+import ru.toxic_dev.chat.enums.ChatVolumes;
 import ru.toxic_dev.gui.CharacterSheetScreen;
 import ru.toxic_dev.gui.EncounterBarHud;
 import ru.toxic_dev.gui.EncounterScreen;
@@ -36,7 +36,7 @@ public class FRSClient implements ClientModInitializer {
 		ClientPacketHandler.registerPacketReceiver();
 
 		CLIENT_ENCOUNTERS = new LinkedHashMap<>();
-		CLIENT_CHAT_MANAGER = new ClientChatManager(ChatChannels.COMMON, ChatVolume.SPEECH);
+		CLIENT_CHAT_MANAGER = new ClientChatManager(ChatChannels.COMMON, ChatVolumes.SPEECH);
 		subscribeWorldJoinEvent();
 		subscribeWorldDisconnectEvent();
 		registerGui();

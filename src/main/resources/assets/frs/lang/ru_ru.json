@@ -14,5 +14,13 @@
   "frs.text.chat_stat_agility": "проворство ",
   "frs.text.chat_stat_constitution": "стать ",
   "frs.text.chat_stat_mind": "разум ",
-  "frs.text.chat_stat_spirit": "дух "
+  "frs.text.chat_stat_spirit": "дух ",
+
+  "frs.text.action.use": "используя",
+  "frs.text.action.attack": "атакует",
+  "frs.text.action.heal": "лечит",
+
+  "effect.frs.jump_reduction": "Тяжеловесность",
+
+  "item.frs.weight.info": "Вес: %1$s"
 }

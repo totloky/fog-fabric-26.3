@@ -192,5 +192,7 @@ public class PacketsS2C {
         PayloadTypeRegistry.serverboundPlay().register(QueueForwardEncounterEntityPayloadC2S.TYPE, QueueForwardEncounterEntityPayloadC2S.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(QueueBackwardEncounterEntityPayloadC2S.TYPE, QueueBackwardEncounterEntityPayloadC2S.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(RemoveEncounterEntitiesPayloadC2S.TYPE, RemoveEncounterEntitiesPayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(ItemStackAttackPayloadC2S.TYPE, ItemStackAttackPayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(ItemStackTargetedAttackPayloadC2S.TYPE, ItemStackTargetedAttackPayloadC2S.STREAM_CODEC);
     }
 }

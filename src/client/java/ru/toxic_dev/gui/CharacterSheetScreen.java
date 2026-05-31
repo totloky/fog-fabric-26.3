@@ -12,9 +12,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import ru.toxic_dev.gui.utils.FrsButtonWidget;
 import ru.toxic_dev.network.PacketsC2S;
-import ru.toxic_dev.ttrpg.Stats;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
-import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
+import ru.toxic_dev.ttrpg.attributes.*;
 
 /**
  * Screen displaying the character sheet with stats, attributes, and action points.
@@ -23,7 +21,7 @@ import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
 @Environment(EnvType.CLIENT)
 public class CharacterSheetScreen extends Screen {
     private static final Identifier BACKGROUND = Identifier.fromNamespaceAndPath("frs", "gui/textures/charsheet.png");
-    private static final Player player = Minecraft.getInstance().player;
+    private Player player;
 
     private FrsButtonWidget buttonDice;
     private Button buttonCraft;
@@ -41,6 +39,7 @@ public class CharacterSheetScreen extends Screen {
 
     public CharacterSheetScreen() {
         super(Component.literal("Character sheet"));
+        player = Minecraft.getInstance().player;
         if (player != null) {
             attributesContainer = PlayerFrsAttributesAccessor.getAttributes(player);
         }
@@ -75,37 +74,37 @@ public class CharacterSheetScreen extends Screen {
                 .build();
 
         buttonPhysique = Button.builder(Component.literal(""), button -> {
-                    statsButtonSelector.setSelectedButton(buttonPhysique, Stats.PHYSIQUE);
+                    statsButtonSelector.setSelectedButton(buttonPhysique, StrictStats.PHYSIQUE);
                 })
                 .bounds(width / 2 - 83, height / 2 - 39, 26, 26)
                 .build();
 
         buttonFlair = Button.builder(Component.literal(""), button -> {
-                    statsButtonSelector.setSelectedButton(buttonFlair, Stats.FLAIR);
+                    statsButtonSelector.setSelectedButton(buttonFlair, StrictStats.FLAIR);
                 })
                 .bounds(width / 2 - 83, height / 2 - 13, 26, 26)
                 .build();
 
         buttonAgility = Button.builder(Component.literal(""), button -> {
-                    statsButtonSelector.setSelectedButton(buttonAgility, Stats.AGILITY);
+                    statsButtonSelector.setSelectedButton(buttonAgility, StrictStats.AGILITY);
                 })
                 .bounds(width / 2 - 83, height / 2 + 13, 26, 26)
                 .build();
 
         buttonConstitution = Button.builder(Component.literal(""), button -> {
-                    statsButtonSelector.setSelectedButton(buttonConstitution, Stats.CONSTITUTION);
+                    statsButtonSelector.setSelectedButton(buttonConstitution, StrictStats.CONSTITUTION);
                 })
                 .bounds(width / 2 - 83, height / 2 + 39, 26, 26)
                 .build();
 
         buttonMind = Button.builder(Component.literal(""), button -> {
-                    statsButtonSelector.setSelectedButton(buttonMind, Stats.MIND);
+                    statsButtonSelector.setSelectedButton(buttonMind, StrictStats.MIND);
                 })
                 .bounds(width / 2 - 83, height / 2 + 65, 26, 26)
                 .build();
 
         buttonSpirit = Button.builder(Component.literal(""), button -> {
-                    statsButtonSelector.setSelectedButton(buttonSpirit, Stats.SPIRIT);
+                    statsButtonSelector.setSelectedButton(buttonSpirit, StrictStats.SPIRIT);
                 })
                 .bounds(width / 2 - 83, height / 2 + 91, 26, 26)
                 .build();
@@ -143,9 +142,9 @@ public class CharacterSheetScreen extends Screen {
         drawButtonOutlineIfHovered(context, buttonMind, mouseX, mouseY);
         drawButtonOutlineIfHovered(context, buttonSpirit, mouseX, mouseY);
 
-        drawStatValue(Stats.HEALTH, Stats.MAX_HEALTH, width / 2 - 58, height / 2 - 110, context);
-        drawStatValue(Stats.WEIGHT, Stats.MAX_WEIGHT, width / 2 + 25, height / 2 - 110, context);
-        drawStatValue(Stats.MANA, Stats.MAX_MANA, width / 2 - 58, height / 2 - 76, context);
+        drawStatValue(BoundedStats.HEALTH, BoundedStats.MAX_HEALTH, width / 2 - 58, height / 2 - 110, context);
+        drawStatValue(BoundedStats.WEIGHT, BoundedStats.MAX_WEIGHT, width / 2 + 25, height / 2 - 110, context);
+        drawStatValue(BoundedStats.MANA, BoundedStats.MAX_MANA, width / 2 - 58, height / 2 - 76, context);
         drawStatValue(attributesContainer.getPhysique(), height / 2 - 34, context);
         drawStatValue(attributesContainer.getFlair(), height / 2 - 8, context);
         drawStatValue(attributesContainer.getAgility(), height / 2 + 18, context);
@@ -194,11 +193,15 @@ public class CharacterSheetScreen extends Screen {
         context.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, widget.getX(), widget.getY(), 349, 0, widget.getWidth(), widget.getHeight(), 512, 256);
     }
 
-    private void drawStatValue(Stats currentAttribute, Stats maxAttribute, int numberX, int numberY, GuiGraphicsExtractor context) {
+    private void drawStatValue(BoundedStats currentAttribute, BoundedStats maxAttribute, int numberX, int numberY, GuiGraphicsExtractor context) {
         char[] statValueChar;
         int tempNumberX = numberX;
 
-        statValueChar = String.valueOf(attributesContainer.getStatValue(currentAttribute)).toCharArray();
+        if (currentAttribute.equals(BoundedStats.HEALTH)) {
+            statValueChar = "%.0f".formatted(player.getHealth()).toCharArray();
+        } else {
+            statValueChar = String.valueOf((int)attributesContainer.getBoundedStatValue(currentAttribute)).toCharArray();
+        }
 
         for (int i = statValueChar.length - 1; i >= 0; i--) {
             int[] numberPositionCoordinates = selectDigit(Integer.parseInt(String.valueOf(statValueChar[i])), numberY);
@@ -206,7 +209,7 @@ public class CharacterSheetScreen extends Screen {
             tempNumberX -= 11;
         }
 
-        statValueChar = String.valueOf(attributesContainer.getStatValue(maxAttribute)).toCharArray();
+        statValueChar = String.valueOf((int)attributesContainer.getBoundedStatValue(maxAttribute)).toCharArray();
         tempNumberX = numberX + 22;
         for (char c : statValueChar) {
             int[] numberPositionCoordinates = selectDigit(Integer.parseInt(String.valueOf(c)), numberY);
@@ -266,14 +269,14 @@ public class CharacterSheetScreen extends Screen {
      */
     private class StatsButtonSelector {
         private Button selectedButton;
-        private Stats selectedStat;
+        private StrictStats selectedStat;
 
         StatsButtonSelector() {
             selectedButton = null;
             selectedStat = null;
         }
 
-        public void setSelectedButton(Button selectedButton, Stats selectedStat) {
+        public void setSelectedButton(Button selectedButton, StrictStats selectedStat) {
             if (this.selectedButton == selectedButton) {
                 this.selectedButton = null;
                 this.selectedStat = null;
@@ -287,7 +290,7 @@ public class CharacterSheetScreen extends Screen {
             return this.selectedButton;
         }
 
-        public Stats getSelectedStat() {
+        public StrictStats getSelectedStat() {
             return this.selectedStat;
         }
     }

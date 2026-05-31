@@ -1,24 +1,24 @@
 package ru.toxic_dev.chat;
 
 import ru.toxic_dev.chat.enums.ChatChannels;
-import ru.toxic_dev.chat.enums.ChatVolume;
+import ru.toxic_dev.chat.enums.ChatVolumes;
 
 public class ClientChatManager {
     ChatChannels chatChannel;
-    ChatVolume chatVolume;
+    ChatVolumes chatVolume;
 
-    public ClientChatManager(ChatChannels channel, ChatVolume volume) {
+    public ClientChatManager(ChatChannels channel, ChatVolumes volume) {
         this.chatChannel = channel;
         this.chatVolume = volume;
     }
 
     public void setChatChannel(ChatChannels channel) { this.chatChannel = channel; }
 
-    public void setChatVolume(ChatVolume volume) { this.chatVolume = volume; }
+    public void setChatVolume(ChatVolumes volume) { this.chatVolume = volume; }
 
     public ChatChannels getChatChannel() { return chatChannel; }
 
-    public ChatVolume getChatVolume() { return chatVolume; }
+    public ChatVolumes getChatVolume() { return chatVolume; }
 
     public int getChannelIndex() {
         return switch (chatChannel) {

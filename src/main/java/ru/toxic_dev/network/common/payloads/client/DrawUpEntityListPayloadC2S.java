@@ -3,6 +3,7 @@ package ru.toxic_dev.network.common.payloads.client;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.item.ItemStack;
 import ru.toxic_dev.network.common.NetworkConstants;
 
 import java.util.UUID;

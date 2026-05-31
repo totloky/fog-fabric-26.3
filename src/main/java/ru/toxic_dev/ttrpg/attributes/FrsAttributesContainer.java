@@ -1,7 +1,5 @@
 package ru.toxic_dev.ttrpg.attributes;
 
-import ru.toxic_dev.ttrpg.Stats;
-
 import java.util.UUID;
 
 public class FrsAttributesContainer {
@@ -12,14 +10,14 @@ public class FrsAttributesContainer {
     private int mind;
     private int spirit;
 
-    private int health;
-    private int maxHealth;
-    private int mana;
-    private int maxMana;
-    private int weight;
-    private int maxWeight;
-    private int primaryActions;
-    private int secondaryActions;
+    private float health;
+    private float maxHealth;
+    private float mana;
+    private float maxMana;
+    private float weight;
+    private float maxWeight;
+    private float primaryActions;
+    private float secondaryActions;
 
     private UUID encounter;
     private boolean isEncounterInProgress;
@@ -29,8 +27,8 @@ public class FrsAttributesContainer {
     }
 
     protected FrsAttributesContainer(int physique, int flair, int agility, int constitution, int mind, int spirit,
-                                     int health, int maxHealth, int weight, int maxWeight, int primaryActions, int secondaryActions,
-                                     int mana, int maxMana,
+                                     float health, float maxHealth, float weight, float maxWeight, float primaryActions, float secondaryActions,
+                                     float mana, float maxMana,
                                      boolean isEncounterActive, UUID encounter)
     {
         this.physique = physique;
@@ -109,56 +107,56 @@ public class FrsAttributesContainer {
         this.spirit = value;
     }
 
-    public int getHealth() {
+    public float getHealth() {
         return health;
     }
     public void setHealth(int health) {
         this.health = health;
     }
 
-    public int getMaxHealth() {
+    public float getMaxHealth() {
         return maxHealth;
     }
     public void setMaxHealth(int maxHealth) {
         this.maxHealth = maxHealth;
     }
 
-    public int getMana() {
+    public float getMana() {
         return mana;
     }
     public void setMana(int mana) {
         this.mana = mana;
     }
 
-    public int getMaxMana() {
+    public float getMaxMana() {
         return maxMana;
     }
     public void setMaxMana(int maxMana) {
         this.maxMana = maxMana;
     }
 
-    public int getWeight() {
+    public float getWeight() {
         return weight;
     }
     public void setWeight(int weight) {
         this.weight = weight;
     }
 
-    public int getMaxWeight() {
+    public float getMaxWeight() {
         return maxWeight;
     }
     public void setMaxWeight(int maxWeight) {
         this.maxWeight = maxWeight;
     }
 
-    public int getPrimaryActions() {
+    public float getPrimaryActions() {
         return primaryActions;
     }
     public void setPrimaryActions(int primaryActions) {
         this.primaryActions = primaryActions;
     }
 
-    public int getSecondaryActions() {
+    public float getSecondaryActions() {
         return secondaryActions;
     }
     public void setSecondaryActions(int secondaryActions) {
@@ -179,7 +177,7 @@ public class FrsAttributesContainer {
         this.isEncounterInProgress = encounterInProgress;
     }
 
-    public int getStatValue(Stats stat) {
+    public int getStrictStatValue(StrictStats stat) {
         return switch (stat) {
             case PHYSIQUE -> this.physique;
             case FLAIR -> this.flair;
@@ -187,6 +185,11 @@ public class FrsAttributesContainer {
             case CONSTITUTION -> this.constitution;
             case MIND -> this.mind;
             case SPIRIT -> this.spirit;
+        };
+    }
+
+    public float getBoundedStatValue(BoundedStats stat) {
+        return switch (stat) {
             case HEALTH -> this.health;
             case MAX_HEALTH -> this.maxHealth;
             case MANA -> this.mana;
@@ -205,14 +208,16 @@ public class FrsAttributesContainer {
         private int constitution;
         private int mind;
         private int spirit;
-        private int health;
-        private int maxHealth;
-        private int mana;
-        private int maxMana;
-        private int weight;
-        private int maxWeight;
-        private int primaryActions;
-        private int secondaryActions;
+        private float health;
+
+        private float maxHealth;
+        private float mana;
+        private float maxMana;
+        private float weight;
+        private float maxWeight;
+
+        private float primaryActions;
+        private float secondaryActions;
         private UUID encounter;
         private boolean isEncounterActive;
 
@@ -230,25 +235,25 @@ public class FrsAttributesContainer {
             return this;
         }
 
-        public FrsAttributesContainer.Builder health(int health, int maxHealth) {
+        public FrsAttributesContainer.Builder health(float health, float maxHealth) {
             this.health = health;
             this.maxHealth = maxHealth;
             return this;
         }
 
-        public FrsAttributesContainer.Builder mana(int mana, int maxMana) {
+        public FrsAttributesContainer.Builder mana(float mana, float maxMana) {
             this.mana = mana;
             this.maxMana = maxMana;
             return this;
         }
 
-        public FrsAttributesContainer.Builder weight(int weight, int maxWeight) {
+        public FrsAttributesContainer.Builder weight(float weight, float maxWeight) {
             this.weight = weight;
             this.maxWeight = maxWeight;
             return this;
         }
 
-        public FrsAttributesContainer.Builder actions(int primaryActions, int secondaryActions) {
+        public FrsAttributesContainer.Builder actions(float primaryActions, float secondaryActions) {
             this.primaryActions = primaryActions;
             this.secondaryActions = secondaryActions;
             return this;

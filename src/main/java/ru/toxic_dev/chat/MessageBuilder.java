@@ -2,13 +2,13 @@ package ru.toxic_dev.chat;
 
 import net.minecraft.network.chat.MutableComponent;
 import ru.toxic_dev.chat.enums.ChatChannels;
-import ru.toxic_dev.chat.enums.ChatVolume;
+import ru.toxic_dev.chat.enums.ChatVolumes;
 
 /**
  * Interface for building chat messages with different formatting, channels, and volumes.
  * Implementations should handle specific message types like regular chat, rolls, or actions.
  */
-public interface IMessageBuilder {
+public interface MessageBuilder {
 
     /**
      * Assembles the complete message by combining all components.
@@ -27,7 +27,7 @@ public interface IMessageBuilder {
      *
      * @return the ChatVolume enum value
      */
-    ChatVolume getChatVolume();
+    ChatVolumes getChatVolume();
 
     /**
      * Returns the fully assembled formatted message.
