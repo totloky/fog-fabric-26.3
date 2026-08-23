@@ -5,7 +5,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.server.level.ServerPlayer;
-import ru.toxic_dev.FRS;
+import ru.toxic_dev.FrsMain;
 import ru.toxic_dev.network.common.PacketsS2C;
 import ru.toxic_dev.ttrpg.encounter.EncounterServer;
 
@@ -49,7 +49,7 @@ public class EncounterPlayerJoinListener {
      */
     private void onPlayerJoin(ServerGamePacketListenerImpl handler, PacketSender sender, MinecraftServer server) {
         if (encounterServer == null) return;
-        if (!FRS.ENCOUNTER_STORAGE.containsKey(encounterServer.getEncounterUUID())) return;
+        if (!FrsMain.ENCOUNTER_STORAGE.containsKey(encounterServer.getEncounterUUID())) return;
 
         ServerPlayer player = handler.getPlayer();
         boolean isEncounterPlayer = encounterServer.getEncounterEntitiesImages().stream()

@@ -2,14 +2,14 @@ package ru.toxic_dev.ttrpg.encounter;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import ru.toxic_dev.events_sub.EncounterPlayerJoinListener;
 import ru.toxic_dev.network.common.PacketsS2C;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
-import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
+import ru.toxic_dev.ttrpg.attributes.FrsAttributesManager;
 
 import java.util.*;
 
-import static ru.toxic_dev.FRS.ENCOUNTER_STORAGE;
+import static ru.toxic_dev.FrsMain.ENCOUNTER_STORAGE;
 
 /**
  * Server-side implementation of an encounter (combat/event session).
@@ -46,6 +46,9 @@ public class EncounterServer implements Encounter {
     public void nextTurn() {
         EncounterEntityImage entity = this.encounterImages.removeFirst();
         this.encounterImages.addLast(entity);
+        if (encounterImages.getFirst().entityType.equals(EncounterEntityTypes.PLAYER)) {
+            FrsAttributesManager.restoreActionPoints(server.getPlayerList().getPlayer(encounterImages.getFirst().getEntityUuid()));
+        }
         PacketsS2C.sendEncounterContent(this, getRecipients());
     }
 
@@ -55,9 +58,7 @@ public class EncounterServer implements Encounter {
     public void startEncounter() {
         this.inProgress = true;
         for (ServerPlayer player: getRecipients()) {
-            FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(player);
-            attributesContainer.setEncounterInProgress(true);
-            PlayerFrsAttributesAccessor.setAttributes(player, attributesContainer);
+            FrsAttributesManager.startPlayerEncounter(player, this.encounterUUID);
         }
     }
 
@@ -100,10 +101,18 @@ public class EncounterServer implements Encounter {
         ENCOUNTER_STORAGE.remove(this.encounterUUID);
     }
 
-    /**
-     * Placeholder method for encounter actions.
-     */
-    public void action() {
+    public boolean primaryAction(Player player) {
+        if (checkTurn(player.getUUID())) {
+            return FrsAttributesManager.consumePrimaryPoint(player, 1);
+        }
+        return false;
+    }
+
+    public boolean secondaryAction(Player player) {
+        if (checkTurn(player.getUUID())) {
+            return FrsAttributesManager.consumeSecondaryPoint(player, 1);
+        }
+        return false;
     }
 
     /**
@@ -124,6 +133,14 @@ public class EncounterServer implements Encounter {
             }
         }
         return recipientsList;
+    }
+
+    public UUID getWhoseTurnUuid() {
+        return encounterImages.getFirst().getEntityUuid();
+    }
+
+    public boolean checkTurn(UUID uuid) {
+        return getWhoseTurnUuid().equals(uuid);
     }
 
     /**
@@ -154,10 +171,10 @@ public class EncounterServer implements Encounter {
      * @param player the ServerPlayer to mark
      */
     public void markPlayer(ServerPlayer player) {
-        FrsAttributesContainer container = PlayerFrsAttributesAccessor.getAttributes(player);
-        container.setEncounter(this.encounterUUID);
-        container.setEncounterInProgress(this.inProgress);
-        PlayerFrsAttributesAccessor.setAttributes(player, container);
+        FrsAttributesManager.placePlayerInEncounter(player, this.encounterUUID);
+        if (this.inProgress) {
+            FrsAttributesManager.startPlayerEncounter(player, this.encounterUUID);
+        }
     }
 
     /**
@@ -166,10 +183,7 @@ public class EncounterServer implements Encounter {
      * @param player the ServerPlayer to unmark
      */
     public void unmarkPlayer(ServerPlayer player) {
-        FrsAttributesContainer container = PlayerFrsAttributesAccessor.getAttributes(player);
-        container.setEncounter(null);
-        container.setEncounterInProgress(false);
-        PlayerFrsAttributesAccessor.setAttributes(player, container);
+        FrsAttributesManager.removePlayerFromEncounter(player, this.encounterUUID);
     }
 
     /**
@@ -180,10 +194,7 @@ public class EncounterServer implements Encounter {
     public void unmarkPlayers(List<ServerPlayer> players) {
         if (encounterPlayers != null) {
             for (ServerPlayer player: players) {
-                FrsAttributesContainer container = PlayerFrsAttributesAccessor.getAttributes(player);
-                container.setEncounter(null);
-                container.setEncounterInProgress(false);
-                PlayerFrsAttributesAccessor.setAttributes(player, container);
+                FrsAttributesManager.removePlayerFromEncounter(player, this.encounterUUID);
             }
         }
     }

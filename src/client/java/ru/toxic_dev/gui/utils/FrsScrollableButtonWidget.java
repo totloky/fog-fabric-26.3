@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import org.jetbrains.annotations.Nullable;
-import ru.toxic_dev.gui.enums.ButtonIcons;
+import ru.toxic_dev.gui.enums.Icons;
 
 /**
  * Custom scrollable button widget for use within FrsScrollableWidget.
@@ -32,7 +32,7 @@ public class FrsScrollableButtonWidget extends Button {
     protected boolean hasHoveredTexture;
     protected boolean hasPushedTexture;
     private boolean isPushed = false;
-    private ButtonIcons icon = null;
+    private Icons icon = null;
 
     public static FrsScrollableButtonWidget.Builder builder(Component message, FrsScrollableButtonWidget.OnPress onPress) {
         return new FrsScrollableButtonWidget.Builder(message, onPress);
@@ -43,7 +43,7 @@ public class FrsScrollableButtonWidget extends Button {
                                         int textureWidth, int textureHeight, int u, int v, int uPushed, int vPushed, int uHovered, int vHovered,
                                         int canvasWidth, int canvasHeight,
                                         boolean hasHoveredTexture, boolean hasPushedTexture,
-                                        Component message, OnPress onPress, FrsScrollableWidget motherWidget, ButtonIcons icon) {
+                                        Component message, OnPress onPress, FrsScrollableWidget motherWidget, Icons icon) {
         super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
         this.onPress = onPress;
         this.texture = texture;
@@ -136,7 +136,7 @@ public class FrsScrollableButtonWidget extends Button {
         private boolean hasHoveredTexture, hasPushedTexture;
         private Identifier texture;
         private FrsScrollableWidget motherWidget;
-        private ButtonIcons icon;
+        private Icons icon;
         private int canvasWidth, canvasHeight;
 
         public Builder(Component message, FrsScrollableButtonWidget.OnPress onPress) {
@@ -149,7 +149,7 @@ public class FrsScrollableButtonWidget extends Button {
             return this;
         }
 
-        public FrsScrollableButtonWidget.Builder icon(@Nullable ButtonIcons icon) {
+        public FrsScrollableButtonWidget.Builder icon(@Nullable Icons icon) {
             this.icon = icon;
             return this;
         }

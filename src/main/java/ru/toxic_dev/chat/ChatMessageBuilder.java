@@ -11,7 +11,7 @@ import ru.toxic_dev.utils.ChatPairUtil;
  * Supports volume prefixes (!, !!, !!!, =, ==, ===) and channel prefixes (_, -, #).
  * Handles different formatting for OOC, GM, ACTION, and regular chat messages.
  */
-public class ChatMessageBuilder implements MessageBuilder {
+public class ChatMessageBuilder implements Message {
 
     private MutableComponent result;
     private String playerName;

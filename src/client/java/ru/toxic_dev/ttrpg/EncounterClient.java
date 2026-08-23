@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import static ru.toxic_dev.FRSClient.CLIENT_ENCOUNTERS;
+import static ru.toxic_dev.FrsClient.CLIENT_ENCOUNTERS;
 
 public class EncounterClient implements Encounter {
     private ArrayList<EncounterEntityImage> encounterEntities;

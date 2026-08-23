@@ -22,7 +22,7 @@ public class MessageSender {
      * @param server the Minecraft server instance
      * @param sender the player who sent the message
      */
-    public static void sendMessage(MessageBuilder messageBuilder, MinecraftServer server, ServerPlayer sender) {
+    public static void sendMessage(Message messageBuilder, MinecraftServer server, ServerPlayer sender) {
         boolean needRange = true;
         double range = 15.0;
 

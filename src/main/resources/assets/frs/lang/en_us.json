@@ -16,9 +16,18 @@
   "frs.text.chat_stat_mind": "mind ",
   "frs.text.chat_stat_spirit": "spirit ",
 
-  "frs.text.action.use": "using",
+  "frs.text.command.roll_example": "Usage: /roll [expression]. Example: /roll d6+d6+4",
+  "frs.text.command.wrong_formula": "Unprocessed dice roll formula",
+
+  "frs.text.roll.roll_message": "[DICE] %1$s: %2$s",
+  "frs.text.roll.weapon_roll_message": "[WEAPON] %1$s %2$s using %3$s %4$s",
+  "frs.text.roll.weapon_targeted_roll_message": "[WEAPON] %1$s %2$s %3$s using %4$s %5$s",
+  "frs.text.roll.ability_roll_message": "[ABILITY] %1$s %2$s using %3$s %4$s",
+  "frs.text.roll.ability_targeted_roll_message": "[ABILITY] %1$s %2$s %3$s using %4$s %5$s",
+
   "frs.text.action.attack": "attacks",
   "frs.text.action.heal": "heals",
+  "frs.text.action.denied": "You don't have the appropriate action points or it's not your turn",
 
   "effect.frs.jump_reduction": "Jump reduction",
 

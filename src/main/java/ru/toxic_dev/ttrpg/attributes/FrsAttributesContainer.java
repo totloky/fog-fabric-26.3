@@ -1,5 +1,7 @@
 package ru.toxic_dev.ttrpg.attributes;
 
+import ru.toxic_dev.ttrpg.abilities.ManaPoolContainer;
+
 import java.util.UUID;
 
 public class FrsAttributesContainer {
@@ -12,8 +14,7 @@ public class FrsAttributesContainer {
 
     private float health;
     private float maxHealth;
-    private float mana;
-    private float maxMana;
+    private ManaPoolContainer mana;
     private float weight;
     private float maxWeight;
     private float primaryActions;
@@ -26,29 +27,24 @@ public class FrsAttributesContainer {
         return new FrsAttributesContainer.Builder();
     }
 
-    protected FrsAttributesContainer(int physique, int flair, int agility, int constitution, int mind, int spirit,
-                                     float health, float maxHealth, float weight, float maxWeight, float primaryActions, float secondaryActions,
-                                     float mana, float maxMana,
-                                     boolean isEncounterActive, UUID encounter)
-    {
-        this.physique = physique;
-        this.flair = flair;
-        this.agility = agility;
-        this.constitution = constitution;
-        this.mind = mind;
-        this.spirit = spirit;
+    public FrsAttributesContainer(Builder builder) {
+        this.physique = builder.physique;
+        this.flair = builder.flair;
+        this.agility = builder.agility;
+        this.constitution = builder.constitution;
+        this.mind = builder.mind;
+        this.spirit = builder.spirit;
 
-        this.health = health;
-        this.maxHealth = maxHealth;
-        this.weight = weight;
-        this.maxWeight = maxWeight;
-        this.primaryActions = primaryActions;
-        this.secondaryActions = secondaryActions;
-        this.mana = mana;
-        this.maxMana = maxMana;
+        this.health = builder.health;
+        this.maxHealth = builder.maxHealth;
+        this.weight = builder.weight;
+        this.maxWeight = builder.maxWeight;
+        this.primaryActions = builder.primaryActions;
+        this.secondaryActions = builder.secondaryActions;
+        this.mana = builder.mana;
 
-        this.encounter = encounter;
-        this.isEncounterInProgress = isEncounterActive;
+        this.encounter = builder.encounter;
+        this.isEncounterInProgress = builder.isEncounterActive;
     }
 
     public FrsAttributesContainer() {
@@ -121,18 +117,12 @@ public class FrsAttributesContainer {
         this.maxHealth = maxHealth;
     }
 
-    public float getMana() {
+    public ManaPoolContainer getMana() {
         return mana;
     }
-    public void setMana(int mana) {
-        this.mana = mana;
-    }
 
-    public float getMaxMana() {
-        return maxMana;
-    }
-    public void setMaxMana(int maxMana) {
-        this.maxMana = maxMana;
+    public void setMana(ManaPoolContainer mana) {
+        this.mana = mana;
     }
 
     public float getWeight() {
@@ -152,14 +142,21 @@ public class FrsAttributesContainer {
     public float getPrimaryActions() {
         return primaryActions;
     }
-    public void setPrimaryActions(int primaryActions) {
+    public void setPrimaryActions(float primaryActions) {
         this.primaryActions = primaryActions;
+    }
+
+    public ManaPoolContainer getManaContainer() {
+        return mana;
+    }
+    public void setManaContainer(ManaPoolContainer mana) {
+        this.mana = mana;
     }
 
     public float getSecondaryActions() {
         return secondaryActions;
     }
-    public void setSecondaryActions(int secondaryActions) {
+    public void setSecondaryActions(float secondaryActions) {
         this.secondaryActions = secondaryActions;
     }
 
@@ -177,6 +174,17 @@ public class FrsAttributesContainer {
         this.isEncounterInProgress = encounterInProgress;
     }
 
+    public void setStrictStatValue(StrictStats stat, int value) {
+        switch (stat) {
+            case PHYSIQUE -> this.physique = value;
+            case FLAIR -> this.flair = value;
+            case AGILITY -> this.agility = value;
+            case CONSTITUTION -> this.constitution = value;
+            case MIND -> this.mind = value;
+            case SPIRIT -> this.spirit = value;
+        }
+    }
+
     public int getStrictStatValue(StrictStats stat) {
         return switch (stat) {
             case PHYSIQUE -> this.physique;
@@ -188,12 +196,21 @@ public class FrsAttributesContainer {
         };
     }
 
+    public void setBoundedStatValue(BoundedStats stat, float value) {
+        switch (stat) {
+            case HEALTH -> this.health = value;
+            case MAX_HEALTH -> this.maxHealth = value;
+            case WEIGHT -> this.weight = value;
+            case MAX_WEIGHT -> this.maxWeight = value;
+            case ACTIONS_PRIMARY -> this.primaryActions = value;
+            case ACTIONS_SECONDARY -> this.secondaryActions = value;
+        }
+    }
+
     public float getBoundedStatValue(BoundedStats stat) {
         return switch (stat) {
             case HEALTH -> this.health;
             case MAX_HEALTH -> this.maxHealth;
-            case MANA -> this.mana;
-            case MAX_MANA -> this.maxMana;
             case WEIGHT -> this.weight;
             case MAX_WEIGHT -> this.maxWeight;
             case ACTIONS_PRIMARY -> this.primaryActions;
@@ -211,8 +228,7 @@ public class FrsAttributesContainer {
         private float health;
 
         private float maxHealth;
-        private float mana;
-        private float maxMana;
+        private ManaPoolContainer mana;
         private float weight;
         private float maxWeight;
 
@@ -241,15 +257,14 @@ public class FrsAttributesContainer {
             return this;
         }
 
-        public FrsAttributesContainer.Builder mana(float mana, float maxMana) {
-            this.mana = mana;
-            this.maxMana = maxMana;
-            return this;
-        }
-
         public FrsAttributesContainer.Builder weight(float weight, float maxWeight) {
             this.weight = weight;
             this.maxWeight = maxWeight;
+            return this;
+        }
+
+        public FrsAttributesContainer.Builder mana(ManaPoolContainer mana) {
+            this.mana = mana;
             return this;
         }
 
@@ -265,11 +280,7 @@ public class FrsAttributesContainer {
         }
 
         public FrsAttributesContainer build() {
-            return new FrsAttributesContainer(
-                    this.physique, this.flair, this.agility, this.constitution, this.mind, this.spirit,
-                    this.health, this.maxHealth, this.weight, this.maxWeight, this.primaryActions, this.secondaryActions,
-                    this.mana, this.maxMana,
-                    this.isEncounterActive, this.encounter);
+            return new FrsAttributesContainer(this);
         }
     }
 }

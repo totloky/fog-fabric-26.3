@@ -1,6 +1,7 @@
 package ru.toxic_dev.network.common;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.server.level.ServerPlayer;
@@ -8,17 +9,18 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import ru.toxic_dev.FRS;
-import ru.toxic_dev.chat.ChatMessageBuilder;
-import ru.toxic_dev.chat.MessageSender;
-import ru.toxic_dev.chat.RollMessageBuilder;
-import ru.toxic_dev.chat.WeaponMessageBuilder;
+import ru.toxic_dev.FrsMain;
+import ru.toxic_dev.chat.*;
 import ru.toxic_dev.chat.enums.ChatChannels;
 import ru.toxic_dev.chat.enums.ChatVolumes;
 import ru.toxic_dev.data_components.FrsDataComponents;
+import ru.toxic_dev.data_components.ItemAbilityComponent;
 import ru.toxic_dev.network.common.payloads.client.*;
+import ru.toxic_dev.ttrpg.ActionTypes;
+import ru.toxic_dev.ttrpg.abilities.Ability;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
-import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
+import ru.toxic_dev.ttrpg.attributes.FrsAttributesManager;
+import ru.toxic_dev.ttrpg.attributes.PlayerFrsFieldsAccessor;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 import ru.toxic_dev.ttrpg.encounter.EncounterServer;
 import ru.toxic_dev.ttrpg.attributes.StrictStats;
@@ -45,8 +47,8 @@ public class ServerPacketHandler {
                 (payload, context) -> {
                     String playerName = payload.playerDisplayName();
                     String message = payload.content();
-                    ChatChannels channel = channelByIndex(payload.channelIndex());
-                    ChatVolumes volume = volumeByIndex(payload.volumeIndex());
+                    ChatChannels channel = payload.channel();
+                    ChatVolumes volume = payload.volume();
                     ChatMessageBuilder chatMessageBuilder = new ChatMessageBuilder(playerName, message, channel, volume);
                     MessageSender.sendMessage(chatMessageBuilder, context.server(), context.player());
                 });
@@ -58,10 +60,10 @@ public class ServerPacketHandler {
 
                     MutableComponent diceResult = RollingUtil.rollStat(stat, context.player());
                     MutableComponent rolledStat = Component.translatable("frs.text.chat_stat_" + stat.getName());
-                    MutableComponent message = Component.literal("");
+                    MutableComponent message = Component.empty();
                     message.append(Component.translatable("frs.text.chat_stat_check").withStyle(ChatFormatting.GOLD))
                             .append(rolledStat.withStyle(ChatFormatting.DARK_AQUA)).append(diceResult);
-                    RollMessageBuilder rollMessageBuilder = new RollMessageBuilder(context.player().getName().getString(), message, ChatChannels.ROLL, ChatVolumes.LOUD);
+                    RollMessage rollMessageBuilder = new RollMessage(context.player().getName(), message, ChatChannels.ROLL, ChatVolumes.LOUD);
                     MessageSender.sendMessage(rollMessageBuilder, context.server(), context.player());
                 });
 
@@ -72,7 +74,7 @@ public class ServerPacketHandler {
         // Draw up entity list - get nearby entities to add to encounter
         ServerPlayNetworking.registerGlobalReceiver(DrawUpEntityListPayloadC2S.TYPE, (payload, context) -> {
             UUID encounterUUID = payload.encounterUUID();
-            EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(encounterUUID);
+            EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(encounterUUID);
 
             if (!encounter.getGmUuidList().contains(context.player().getUUID())) return;
 
@@ -101,7 +103,7 @@ public class ServerPacketHandler {
         ServerPlayNetworking.registerGlobalReceiver(DrawUpEncounterListPayloadC2S.TYPE,
                 (payload, context) -> {
                     UUID encounterUUID = payload.encounterUUID();
-                    EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(encounterUUID);
+                    EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(encounterUUID);
 
                     if (!encounter.getGmUuidList().contains(context.player().getUUID())) return;
 
@@ -121,7 +123,7 @@ public class ServerPacketHandler {
         ServerPlayNetworking.registerGlobalReceiver(AddEntitiesToEncounterPayloadC2S.TYPE,
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
-                    EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
+                    EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(uuid);
 
                     if (!encounter.getGmUuidList().contains(context.player().getUUID())) return;
 
@@ -131,7 +133,7 @@ public class ServerPacketHandler {
                     for (UUID entitieUuid : entitiesUuidsList) {
                         Entity entity = context.player().level().getEntity(entitieUuid);
                         if (entity instanceof ServerPlayer) {
-                            FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes((ServerPlayer) entity);
+                            FrsAttributesContainer attributesContainer = PlayerFrsFieldsAccessor.getAttributes((ServerPlayer) entity);
                             if (attributesContainer.getEncounter() == null) {
                                 encounter.markPlayer((ServerPlayer) entity);
                                 images.add(new EncounterEntityImage(entity));
@@ -152,7 +154,7 @@ public class ServerPacketHandler {
                         UUID uuid = UUID.randomUUID();
                         EncounterServer encounter = new EncounterServer(context.server(), context.player());
                         encounter.setEncounterUUID(uuid);
-                        FRS.ENCOUNTER_STORAGE.put(uuid, encounter);
+                        FrsMain.ENCOUNTER_STORAGE.put(uuid, encounter);
                         PacketsS2C.sendEncounterContent(
                                 encounter,
                                 encounter.getRecipients());
@@ -163,7 +165,7 @@ public class ServerPacketHandler {
         ServerPlayNetworking.registerGlobalReceiver(QueueForwardEncounterEntityPayloadC2S.TYPE,
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
-                    EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
+                    EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(uuid);
                     if (!encounter.getGmUuidList().contains(context.player().getUUID())) return;
                     encounter.queueForward(payload.entityUuid());
                     List<ServerPlayer> recipients = encounter.getRecipients();
@@ -175,7 +177,7 @@ public class ServerPacketHandler {
         ServerPlayNetworking.registerGlobalReceiver(QueueBackwardEncounterEntityPayloadC2S.TYPE,
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
-                    EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
+                    EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(uuid);
                     if (!encounter.getGmUuidList().contains(context.player().getUUID())) return;
                     encounter.queueBackward(payload.entityUuid());
                     List<ServerPlayer> recipients = encounter.getRecipients();
@@ -187,7 +189,7 @@ public class ServerPacketHandler {
         ServerPlayNetworking.registerGlobalReceiver(RemoveEncounterEntitiesPayloadC2S.TYPE,
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
-                    EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
+                    EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(uuid);
                     if (!encounter.getGmUuidList().contains(context.player().getUUID()) &&
                             !context.player().permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) return;
                     List<UUID> entitiesUuidsList = payload.entityUuidsList();
@@ -204,7 +206,7 @@ public class ServerPacketHandler {
         ServerPlayNetworking.registerGlobalReceiver(StartEncounterPayloadC2S.TYPE,
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
-                    EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
+                    EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(uuid);
                     if (!encounter.getGmUuidList().contains(context.player().getUUID())) return;
                     encounter.startEncounter();
                     PacketsS2C.sendEncounterStart(encounter.getRecipients(), uuid);
@@ -214,7 +216,7 @@ public class ServerPacketHandler {
         ServerPlayNetworking.registerGlobalReceiver(NextTurnEncounterPayloadC2S.TYPE,
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
-                    EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
+                    EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(uuid);
                     if (!encounter.whoseTurnItIs().equals(context.player().getUUID())
                             && !encounter.getGmUuidList().contains(context.player().getUUID())) return;
                     encounter.nextTurn();
@@ -224,7 +226,7 @@ public class ServerPacketHandler {
         ServerPlayNetworking.registerGlobalReceiver(EndEncounterPayloadC2S.TYPE,
                 (payload, context) -> {
                     UUID uuid = payload.encounterUUID();
-                    EncounterServer encounter = FRS.ENCOUNTER_STORAGE.get(uuid);
+                    EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(uuid);
                     if (!encounter.getGmUuidList().contains(context.player().getUUID()) &&
                             !context.player().permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) return;
                     encounter.endEncounter();
@@ -233,76 +235,129 @@ public class ServerPacketHandler {
 
         //Item usage
         ServerPlayNetworking.registerGlobalReceiver(ItemStackAttackPayloadC2S.TYPE,
-                (payload, context) -> {
-                    ItemStack stack = payload.stack();
-                    if (stack.has(FrsDataComponents.WEAPON_FORMULA)) {
-                        MutableComponent mutableText = RollingUtil.rollWeapon(stack, context.player());
-                        WeaponMessageBuilder weaponMessageBuilder = new WeaponMessageBuilder(
-                                context.player().getDisplayName(),
-                                null,
-                                stack.getStyledHoverName(),
-                                mutableText,
-                                payload.actionType(),
-                                ChatChannels.ROLL,
-                                ChatVolumes.SPEECH);
-                        MessageSender.sendMessage(weaponMessageBuilder, context.server(), context.player());
-                    }
-                });
+                (payload, context) ->
+                    handleItemUsage(context.server(), context.player(), payload.stack(), null, payload.actionType()
+                ));
 
-
-        //Item usage
+        //Item targeted usage
         ServerPlayNetworking.registerGlobalReceiver(ItemStackTargetedAttackPayloadC2S.TYPE,
                 (payload, context) -> {
-                    ItemStack stack = payload.stack();
-                    if (stack.has(FrsDataComponents.WEAPON_FORMULA)) {
-                        Entity target = context.player().level().getEntity(payload.targetUuid());
-                        MutableComponent mutableText = RollingUtil.rollWeapon(stack, context.player());
-                        WeaponMessageBuilder weaponMessageBuilder = new WeaponMessageBuilder(
-                                context.player().getDisplayName(),
-                                target.getDisplayName(),
-                                stack.getStyledHoverName(),
-                                mutableText,
-                                payload.actionType(),
-                                ChatChannels.ROLL,
-                                ChatVolumes.SPEECH);
-                        MessageSender.sendMessage(weaponMessageBuilder, context.server(), context.player());
+                    Entity target = context.player().level().getEntity(payload.targetUuid());
+                    handleItemUsage(context.server(), context.player(), payload.stack(), target, payload.actionType()
+                    );
+                });
+
+        //Item ability usage
+        ServerPlayNetworking.registerGlobalReceiver(ItemStackAbilityPayloadC2S.TYPE,
+                (payload, context) -> {
+                    handleAbilityUsage(context.server(), context.player(), payload.stack());
+                });
+
+        //Item ability targeted usage
+        ServerPlayNetworking.registerGlobalReceiver(ItemStackTargetedAbilityPayloadC2S.TYPE,
+                (payload, context) -> {
+                    Entity target = context.player().level().getEntity(payload.targetUuid());
+                    handleAbilityUsage(context.server(), context.player(), payload.stack(), target);
+                });
+
+        //Ability usage
+        ServerPlayNetworking.registerGlobalReceiver(AbilityUsagePayloadC2S.TYPE,
+                (payload, context) -> {
+                    handleAbilityUsage(context.server(), context.player(), payload.ability(), null);
+                });
+
+        //Ability targeted usage
+        ServerPlayNetworking.registerGlobalReceiver(TargetedAbilityUsagePayloadC2S.TYPE,
+                (payload, context) -> {
+                    Entity target = context.player().level().getEntity(payload.targetUuid());
+                    handleAbilityUsage(context.server(), context.player(), payload.ability(), target);
+                });
+
+        //Loading ability in item
+        ServerPlayNetworking.registerGlobalReceiver(LoadAbilityPayloadC2S.TYPE,
+                (payload, context) -> {
+                    if (PlayerFrsFieldsAccessor.getAbilities(context.player()).contains(payload.ability())) {
+                        context.player().getMainHandItem().set(FrsDataComponents.ITEM_ABILITY, new ItemAbilityComponent(payload.ability()));
+                        context.player().sendSystemMessage(Component.literal("Ты прав").withStyle(ChatFormatting.RED));
+                    } else {
+                        context.player().sendSystemMessage(Component.literal("Ты не прав").withStyle(ChatFormatting.RED));
                     }
                 });
     }
 
-    /**
-     * Converts an integer index to the corresponding ChatChannels enum value.
-     *
-     * @param index the channel index (2=GM, 3=OOC, 4=ACTION, default=COMMON)
-     * @return the matching ChatChannels enum value
-     */
-    public static ChatChannels channelByIndex(int index) {
-        return switch (index) {
-            case 2 -> ChatChannels.GM;
-            case 3 -> ChatChannels.OOC;
-            case 4 -> ChatChannels.ACTION;
-            default -> ChatChannels.COMMON;
-        };
+
+    private static void handleItemUsage(MinecraftServer server, ServerPlayer player, ItemStack stack, Entity target, ActionTypes actionType) {
+        FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
+        boolean isInEncounter = container.getEncounter() != null;
+
+        if (!stack.has(FrsDataComponents.WEAPON_DATA)) {
+            return;
+        }
+
+        Component targetDisplayName = target != null ? target.getDisplayName() : null;
+        MutableComponent rollResult = RollingUtil.rollWeapon(stack, player);
+        WeaponMessage messageBuilder = new WeaponMessage(
+                player.getDisplayName(),
+                targetDisplayName,
+                stack.getStyledHoverName(),
+                rollResult,
+                actionType,
+                ChatChannels.ROLL,
+                ChatVolumes.SPEECH
+        );
+
+        if (!isInEncounter) {
+            MessageSender.sendMessage(messageBuilder, server, player);
+            return;
+        }
+
+        EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(container.getEncounter());
+        if (encounter == null) {
+            FrsAttributesManager.removePlayerFromEncounter(player, container.getEncounter());
+            MessageSender.sendMessage(messageBuilder, server, player);
+        } else if (encounter.primaryAction(player)) {
+            MessageSender.sendMessage(messageBuilder, server, player);
+        } else {
+            player.sendSystemMessage(Component.translatable("frs.text.action.denied").withStyle(ChatFormatting.RED));
+        }
     }
 
-    /**
-     * Converts an integer index to the corresponding ChatVolume enum value.
-     *
-     * @param index the volume index (2=WHISPER, 3=QUIET, 4=IN_A_LOW_VOICE, 5=LOUD, 6=YELL, 7=SHOUT, 8=WORLD, 9=DIVINE_VOICE, 10=CUSTOM, default=SPEECH)
-     * @return the matching ChatVolume enum value
-     */
-    public static ChatVolumes volumeByIndex(int index) {
-        return switch (index) {
-            case 2 -> ChatVolumes.WHISPER;
-            case 3 -> ChatVolumes.QUIET;
-            case 4 -> ChatVolumes.IN_A_LOW_VOICE;
-            case 5 -> ChatVolumes.LOUD;
-            case 6 -> ChatVolumes.YELL;
-            case 7 -> ChatVolumes.SHOUT;
-            case 8 -> ChatVolumes.WORLD;
-            case 9 -> ChatVolumes.DIVINE_VOICE;
-            case 10 -> ChatVolumes.CUSTOM;
-            default -> ChatVolumes.SPEECH;
-        };
+    public static void handleAbilityUsage(MinecraftServer server, ServerPlayer player, ItemStack stack) {
+        handleAbilityUsage(server, player, stack.get(FrsDataComponents.ITEM_ABILITY).ability(), null);
+    }
+
+    public static void handleAbilityUsage(MinecraftServer server, ServerPlayer player, ItemStack stack, Entity target) {
+        handleAbilityUsage(server, player, stack.get(FrsDataComponents.ITEM_ABILITY).ability(), target);
+    }
+
+    public static void handleAbilityUsage(MinecraftServer server, ServerPlayer player, Ability ability, Entity target) {
+        FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
+        boolean isInEncounter = container.getEncounter() != null;
+
+        Component targetDisplayName = target != null ? target.getDisplayName() : null;
+        MutableComponent rollResult = RollingUtil.rollAbility(ability, player);
+        AbilityMessage messageBuilder = new AbilityMessage(
+                player.getDisplayName(),
+                targetDisplayName,
+                Component.literal(ability.name()).withStyle(ChatFormatting.AQUA),
+                rollResult,
+                ChatChannels.ROLL,
+                ChatVolumes.SPEECH
+        );
+
+        if (!isInEncounter) {
+            MessageSender.sendMessage(messageBuilder, server, player);
+            return;
+        }
+
+        EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(container.getEncounter());
+        if (encounter == null) {
+            FrsAttributesManager.removePlayerFromEncounter(player, container.getEncounter());
+            MessageSender.sendMessage(messageBuilder, server, player);
+        } else if (encounter.primaryAction(player)) {
+            MessageSender.sendMessage(messageBuilder, server, player);
+        } else {
+            player.sendSystemMessage(Component.translatable("frs.text.action.denied").withStyle(ChatFormatting.RED));
+        }
     }
 }

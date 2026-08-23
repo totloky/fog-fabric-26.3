@@ -7,8 +7,8 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
 import net.minecraft.resources.Identifier;
-import ru.toxic_dev.FRSClient;
-import ru.toxic_dev.gui.enums.ButtonIcons;
+import ru.toxic_dev.FrsClient;
+import ru.toxic_dev.gui.enums.Icons;
 import ru.toxic_dev.gui.enums.ButtonSizes;
 import ru.toxic_dev.gui.utils.FrsButtonWidget;
 import ru.toxic_dev.gui.utils.FrsScrollableButtonWidget;
@@ -108,8 +108,8 @@ public class EncountersListScreen extends Screen {
 
             @Override
             protected int getContentsHeight() {
-                if (FRSClient.CLIENT_ENCOUNTERS != null && FRSClient.CLIENT_ENCOUNTERS.size() >= 5) {
-                    return (FRSClient.CLIENT_ENCOUNTERS.size()) * 26 + 22;
+                if (FrsClient.CLIENT_ENCOUNTERS != null && FrsClient.CLIENT_ENCOUNTERS.size() >= 5) {
+                    return (FrsClient.CLIENT_ENCOUNTERS.size()) * 26 + 22;
                 }
                 return 122;
             }
@@ -139,9 +139,9 @@ public class EncountersListScreen extends Screen {
         scrollableButtons.clear();
         selectedEncounters.clear();
 
-        if (FRSClient.CLIENT_ENCOUNTERS != null) {
+        if (FrsClient.CLIENT_ENCOUNTERS != null) {
             int encounterIndex = 0;
-            for (EncounterClient encounterClient : FRSClient.CLIENT_ENCOUNTERS.values()) {
+            for (EncounterClient encounterClient : FrsClient.CLIENT_ENCOUNTERS.values()) {
                 String displayText = encounterClient.getEncounterUUID().toString().substring(0, 17);
                 FrsScrollableButtonWidget entityButton = FrsScrollableButtonWidget.builder(Component.literal(displayText), button -> {
                             if (!selectedEncounters.containsKey(button)) {
@@ -165,7 +165,7 @@ public class EncountersListScreen extends Screen {
             }
         }
 
-        int addButtonY = scrollableWidget.getY() + (FRSClient.CLIENT_ENCOUNTERS != null ? FRSClient.CLIENT_ENCOUNTERS.size() * 26 + 1 : 1);
+        int addButtonY = scrollableWidget.getY() + (FrsClient.CLIENT_ENCOUNTERS != null ? FrsClient.CLIENT_ENCOUNTERS.size() * 26 + 1 : 1);
         FrsScrollableButtonWidget addButton = FrsScrollableButtonWidget.builder(Component.literal(""), button -> {
                     PacketsC2S.createEncounterC2S();
                 })
@@ -176,7 +176,7 @@ public class EncountersListScreen extends Screen {
                 .textureSize(217, 24)
                 .texturePosition(257, 82, 0, 0, 257, 107)
                 .motherWidget(this.scrollableWidget)
-                .icon(ButtonIcons.PLUS)
+                .icon(Icons.PLUS)
                 .build();
 
         scrollableButtons.add(addButton);
@@ -188,14 +188,14 @@ public class EncountersListScreen extends Screen {
     }
 
     public void drawSelectButton(GuiGraphicsExtractor context, Button widget, int mouseX, int mouseY) {
-        GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonIcons.CHECK, ButtonSizes.SMALL, widget.isMouseOver(mouseX, mouseY), false);
+        GuiUtils.drawButton(context, widget.getX(), widget.getY(), Icons.CHECK, ButtonSizes.SMALL, widget.isMouseOver(mouseX, mouseY), false);
     }
 
     public void drawDeleteButton(GuiGraphicsExtractor context, Button widget, int mouseX, int mouseY) {
-        GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonIcons.JUNK, ButtonSizes.SMALL, widget.isMouseOver(mouseX, mouseY), false);
+        GuiUtils.drawButton(context, widget.getX(), widget.getY(), Icons.JUNK, ButtonSizes.SMALL, widget.isMouseOver(mouseX, mouseY), false);
     }
 
     private void drawCloseButton(GuiGraphicsExtractor context, Button widget, int mouseX, int mouseY) {
-        GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonIcons.CROSS, ButtonSizes.TINY, widget.isMouseOver(mouseX, mouseY), false);
+        GuiUtils.drawButton(context, widget.getX(), widget.getY(), Icons.CROSS, ButtonSizes.TINY, widget.isMouseOver(mouseX, mouseY), false);
     }
 }

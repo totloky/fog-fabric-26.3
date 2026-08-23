@@ -5,10 +5,10 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.item.ItemStack;
 import ru.toxic_dev.network.common.NetworkConstants;
-import ru.toxic_dev.ttrpg.WeaponActionTypes;
+import ru.toxic_dev.ttrpg.ActionTypes;
 
-public record ItemStackAttackPayloadC2S(ItemStack stack, WeaponActionTypes actionType) implements CustomPacketPayload {
-    public static final Type<ItemStackAttackPayloadC2S> TYPE = new Type<>(NetworkConstants.WEAPON_INTERACTION);
+public record ItemStackAttackPayloadC2S(ItemStack stack, ActionTypes actionType) implements CustomPacketPayload {
+    public static final Type<ItemStackAttackPayloadC2S> TYPE = new Type<>(NetworkConstants.WEAPON_C2S_INTERACTION);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ItemStackAttackPayloadC2S> STREAM_CODEC =
             StreamCodec.of(
@@ -18,7 +18,7 @@ public record ItemStackAttackPayloadC2S(ItemStack stack, WeaponActionTypes actio
                     },
                     buf -> new ItemStackAttackPayloadC2S(
                             ItemStack.OPTIONAL_STREAM_CODEC.decode(buf),
-                            buf.readEnum(WeaponActionTypes.class)
+                            buf.readEnum(ActionTypes.class)
                     )
             );
 

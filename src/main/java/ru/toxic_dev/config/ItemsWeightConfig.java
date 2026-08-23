@@ -2,7 +2,7 @@ package ru.toxic_dev.config;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import ru.toxic_dev.FRS;
+import ru.toxic_dev.FrsMain;
 
 import java.io.*;
 import java.util.HashMap;
@@ -37,11 +37,11 @@ public class ItemsWeightConfig {
                     float weight = Float.parseFloat(properties.getProperty(key));
                     weightCache.put(key, weight);
                 } catch (NumberFormatException e) {
-                    FRS.LOGGER.info("Invalid weight value for item: {} = {}", key, properties.getProperty(key));
+                    FrsMain.LOGGER.info("Invalid weight value for item: {} = {}", key, properties.getProperty(key));
                 }
             }
         } catch (IOException e) {
-            FRS.LOGGER.info("Failed to load weight config: {}", e.getMessage());
+            FrsMain.LOGGER.info("Failed to load weight config: {}", e.getMessage());
             e.printStackTrace();
         }
     }
@@ -58,7 +58,7 @@ public class ItemsWeightConfig {
 
             properties.store(output, "Item Weights Configuration");
         } catch (IOException e) {
-            FRS.LOGGER.info("Failed to create default weight config: {}", e.getMessage());
+            FrsMain.LOGGER.info("Failed to create default weight config: {}", e.getMessage());
             e.printStackTrace();
         }
     }

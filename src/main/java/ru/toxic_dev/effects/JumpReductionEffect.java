@@ -1,6 +1,5 @@
 package ru.toxic_dev.effects;
 
-import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -11,11 +10,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
-import ru.toxic_dev.FRS;
+import ru.toxic_dev.FrsMain;
 
 public class JumpReductionEffect extends MobEffect {
     public static final MobEffect JUMP_REDUCTION_EFFECT = new JumpReductionEffect();
-    public static final Identifier JUMP_REDUCTION_IDENTIFIER = Identifier.fromNamespaceAndPath(FRS.MOD_ID, "jump_reduction");
+    public static final Identifier JUMP_REDUCTION_IDENTIFIER = Identifier.fromNamespaceAndPath(FrsMain.MOD_ID, "jump_reduction");
 
     public JumpReductionEffect() {
         super(MobEffectCategory.HARMFUL, 0x884400);
@@ -70,7 +69,7 @@ public class JumpReductionEffect extends MobEffect {
     public static void register() {
         Registry.register(
                 BuiltInRegistries.MOB_EFFECT,
-                Identifier.fromNamespaceAndPath(FRS.MOD_ID, "jump_reduction"),
+                Identifier.fromNamespaceAndPath(FrsMain.MOD_ID, "jump_reduction"),
                 JUMP_REDUCTION_EFFECT
         );
     }

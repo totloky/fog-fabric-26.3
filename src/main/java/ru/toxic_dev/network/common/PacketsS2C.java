@@ -2,16 +2,20 @@ package ru.toxic_dev.network.common;
 
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.commands.Commands;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.server.level.ServerPlayer;
 import ru.toxic_dev.network.common.payloads.client.*;
 import ru.toxic_dev.network.common.payloads.server.*;
+import ru.toxic_dev.ttrpg.abilities.Ability;
+import ru.toxic_dev.ttrpg.attributes.BoundedStats;
+import ru.toxic_dev.ttrpg.attributes.Stats;
+import ru.toxic_dev.ttrpg.attributes.StrictStats;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 import ru.toxic_dev.ttrpg.encounter.EncounterServer;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -33,6 +37,11 @@ public class PacketsS2C {
         for (ServerPlayer p : playersList) {
             ServerPlayNetworking.send(p, payload);
         }
+    }
+
+    public static void sendEncounterStart(ServerPlayer player, UUID encounterUUID) {
+        EncounterStartPayloadS2C payload = new EncounterStartPayloadS2C(encounterUUID);
+        ServerPlayNetworking.send(player, payload);
     }
 
     /**
@@ -76,6 +85,11 @@ public class PacketsS2C {
         for (ServerPlayer p : playersList) {
             ServerPlayNetworking.send(p, payload);
         }
+    }
+
+    public static void sendEncounterEnd(ServerPlayer player, UUID encounterUUID) {
+        EncounterEndPayloadS2C payload = new EncounterEndPayloadS2C(encounterUUID);
+        ServerPlayNetworking.send(player, payload);
     }
 
     /**
@@ -135,7 +149,22 @@ public class PacketsS2C {
      * @param player the player to receive the packet
      */
     public static void sendPlayerContainer(FrsAttributesContainer container, ServerPlayer player) {
-        PlayerFRSAttributesPayloadS2C payload = new PlayerFRSAttributesPayloadS2C(container);
+        PlayerFrsAttributesPayloadS2C payload = new PlayerFrsAttributesPayloadS2C(container);
+        ServerPlayNetworking.send(player, payload);
+    }
+
+    public static void sendPlayerAbilities(ArrayList<Ability> abilities, ServerPlayer player) {
+        PlayerFrsAbilitiesPayloadS2C payload = new PlayerFrsAbilitiesPayloadS2C(abilities);
+        ServerPlayNetworking.send(player, payload);
+    }
+
+    public static void sendBoundedStat(FrsAttributesContainer container, ServerPlayer player, BoundedStats stat) {
+        PlayerFrsBoundedAttributePayloadS2C payload = new PlayerFrsBoundedAttributePayloadS2C(stat, container.getBoundedStatValue(stat));
+        ServerPlayNetworking.send(player, payload);
+    }
+
+    public static void sendStrictStat(FrsAttributesContainer container, ServerPlayer player, StrictStats stat) {
+        PlayerFrsStrictAttributePayloadS2C payload = new PlayerFrsStrictAttributePayloadS2C(stat, container.getStrictStatValue(stat));
         ServerPlayNetworking.send(player, payload);
     }
 
@@ -159,7 +188,6 @@ public class PacketsS2C {
             permissionLevel = 0;
         }
 
-        System.out.println(permissionLevel);
         PlayerRolePayloadS2C payload = new PlayerRolePayloadS2C(permissionLevel);
         ServerPlayNetworking.send(player, payload);
     }
@@ -174,10 +202,13 @@ public class PacketsS2C {
         PayloadTypeRegistry.clientboundPlay().register(EncounterEndPayloadS2C.TYPE, EncounterEndPayloadS2C.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(EncounterEntityListPayloadS2C.TYPE, EncounterEntityListPayloadS2C.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(EncounterStartPayloadS2C.TYPE, EncounterStartPayloadS2C.STREAM_CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(PlayerFRSAttributesPayloadS2C.TYPE, PlayerFRSAttributesPayloadS2C.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(PlayerFrsAttributesPayloadS2C.TYPE, PlayerFrsAttributesPayloadS2C.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(QueueForwardEncounterEntityS2C.TYPE, QueueForwardEncounterEntityS2C.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(QueueBackwardEncounterEntityS2C.TYPE, QueueBackwardEncounterEntityS2C.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(PlayerRolePayloadS2C.TYPE, PlayerRolePayloadS2C.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(PlayerFrsStrictAttributePayloadS2C.TYPE, PlayerFrsStrictAttributePayloadS2C.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(PlayerFrsBoundedAttributePayloadS2C.TYPE, PlayerFrsBoundedAttributePayloadS2C.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(PlayerFrsAbilitiesPayloadS2C.TYPE, PlayerFrsAbilitiesPayloadS2C.STREAM_CODEC);
 
         // C2S (Client to Server) payloads
         PayloadTypeRegistry.serverboundPlay().register(AddEntitiesToEncounterPayloadC2S.TYPE, AddEntitiesToEncounterPayloadC2S.STREAM_CODEC);
@@ -194,5 +225,10 @@ public class PacketsS2C {
         PayloadTypeRegistry.serverboundPlay().register(RemoveEncounterEntitiesPayloadC2S.TYPE, RemoveEncounterEntitiesPayloadC2S.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ItemStackAttackPayloadC2S.TYPE, ItemStackAttackPayloadC2S.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ItemStackTargetedAttackPayloadC2S.TYPE, ItemStackTargetedAttackPayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(AbilityUsagePayloadC2S.TYPE, AbilityUsagePayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(ItemStackAbilityPayloadC2S.TYPE, ItemStackAbilityPayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(ItemStackTargetedAbilityPayloadC2S.TYPE, ItemStackTargetedAbilityPayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(TargetedAbilityUsagePayloadC2S.TYPE, TargetedAbilityUsagePayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(LoadAbilityPayloadC2S.TYPE, LoadAbilityPayloadC2S.STREAM_CODEC);
     }
 }

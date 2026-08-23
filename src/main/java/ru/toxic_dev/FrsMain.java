@@ -18,7 +18,7 @@ import java.io.File;
 import java.util.HashMap;
 import java.util.UUID;
 
-public class FRS implements ModInitializer {
+public class FrsMain implements ModInitializer {
 	public static final String MOD_ID = "frs";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 	public static HashMap<UUID, EncounterServer> ENCOUNTER_STORAGE;

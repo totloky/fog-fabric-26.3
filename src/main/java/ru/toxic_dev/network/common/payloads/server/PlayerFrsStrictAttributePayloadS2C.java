@@ -6,19 +6,19 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import ru.toxic_dev.network.common.NetworkConstants;
 import ru.toxic_dev.ttrpg.attributes.StrictStats;
 
-public record PlayerFRSAttributePayloadS2C(StrictStats stat, float value) implements CustomPacketPayload {
+public record PlayerFrsStrictAttributePayloadS2C(StrictStats stat, int value) implements CustomPacketPayload {
 
-    public static final Type<PlayerFRSAttributePayloadS2C> TYPE = new Type<>(NetworkConstants.PLAYER_S2C_FRS_ATTRIBUTE_UPDATE);
+    public static final Type<PlayerFrsStrictAttributePayloadS2C> TYPE = new Type<>(NetworkConstants.PLAYER_S2C_FRS_STRICT_ATTRIBUTE_UPDATE);
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, PlayerFRSAttributePayloadS2C> STREAM_CODEC =
+    public static final StreamCodec<RegistryFriendlyByteBuf, PlayerFrsStrictAttributePayloadS2C> STREAM_CODEC =
             StreamCodec.of(
                     (buf, payload) -> {
                         buf.writeEnum(payload.stat);
-                        buf.writeFloat(payload.value);
+                        buf.writeInt(payload.value);
                     },
-                    buf -> new PlayerFRSAttributePayloadS2C(
+                    buf -> new PlayerFrsStrictAttributePayloadS2C(
                             buf.readEnum(StrictStats.class),
-                            buf.readFloat()
+                            buf.readInt()
                     )
             );
 

@@ -14,7 +14,7 @@ import java.util.function.Consumer;
 public record ItemWeightComponent(float weight) implements TooltipProvider {
     public static final Codec<ItemWeightComponent> CODEC = RecordCodecBuilder.create(builder -> {
         return builder.group(
-                Codec.FLOAT.fieldOf("temperature").forGetter(ItemWeightComponent::weight)
+                Codec.FLOAT.fieldOf("weight").forGetter(ItemWeightComponent::weight)
         ).apply(builder, ItemWeightComponent::new);
     });
 

@@ -8,12 +8,7 @@ import ru.toxic_dev.chat.enums.ChatVolumes;
  * Interface for building chat messages with different formatting, channels, and volumes.
  * Implementations should handle specific message types like regular chat, rolls, or actions.
  */
-public interface MessageBuilder {
-
-    /**
-     * Assembles the complete message by combining all components.
-     */
-    void assembleMessage();
+public interface Message {
 
     /**
      * Returns the chat channel for this message (COMMON, GM, OOC, ACTION, ROLL).

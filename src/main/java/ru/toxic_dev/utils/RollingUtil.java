@@ -6,9 +6,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
 import net.minecraft.world.item.ItemStack;
 import ru.toxic_dev.data_components.FrsDataComponents;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesAccessor;
+import ru.toxic_dev.ttrpg.abilities.Ability;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
-import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
+import ru.toxic_dev.ttrpg.attributes.PlayerFrsFieldsAccessor;
 import ru.toxic_dev.ttrpg.attributes.StrictStats;
 
 import java.util.Arrays;
@@ -17,7 +17,7 @@ public class RollingUtil {
     public static MutableComponent rollStat(StrictStats stat, Player player) {
         MutableComponent resultText = Component.literal("");
         DiceResultPairUtil diceResult = rollDice(2, 6);
-        FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(player);
+        FrsAttributesContainer attributesContainer = PlayerFrsFieldsAccessor.getAttributes(player);
         int statValue = attributesContainer.getStrictStatValue(stat);
         int resultNum = Integer.parseInt(diceResult.getResultNumber()) + statValue;
 
@@ -27,16 +27,36 @@ public class RollingUtil {
         return resultText.append(diceResultText).append(statText).append(resultNumText);
     }
 
+
     public static MutableComponent rollWeapon(ItemStack stack, Player player) {
-        String expression = stack.get(FrsDataComponents.WEAPON_FORMULA);
+        String expression = stack.get(FrsDataComponents.WEAPON_DATA).data().getWeaponFormula();
         for (StrictStats stat: StrictStats.values()) {
             if (expression.contains(stat.getName())) {
-                FrsAttributesContainer container = PlayerFrsAttributesAccessor.getAttributes(player);
+                FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
                 expression = expression.replace(stat.getName(), String.valueOf(container.getStrictStatValue(stat)));
             }
         }
         return rollExpression(expression);
     }
+
+
+    public static MutableComponent rollAbility(ItemStack stack, Player player) {
+        Ability ability = stack.get(FrsDataComponents.ITEM_ABILITY).ability();
+        return rollAbility(ability, player);
+    }
+
+
+    public static MutableComponent rollAbility(Ability ability, Player player) {
+        String expression = ability.formula();
+        for (StrictStats stat: StrictStats.values()) {
+            if (expression.contains(stat.getName())) {
+                FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
+                expression = expression.replace(stat.getName(), String.valueOf(container.getStrictStatValue(stat)));
+            }
+        }
+        return rollExpression(expression);
+    }
+
 
     /**
      * Rolls dice based on the provided expression and returns the result as formatted text.

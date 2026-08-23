@@ -10,39 +10,26 @@ import ru.toxic_dev.chat.enums.ChatVolumes;
  * Builder class for constructing formatted dice roll messages.
  * Creates messages with a [DICE] prefix, player name, and roll result.
  */
-public class RollMessageBuilder implements MessageBuilder {
+public class RollMessage implements Message {
 
     private MutableComponent result;
-    private String playerName;
-    private MutableComponent message;
+    private MutableComponent player;
     private ChatVolumes chatVolume;
     private ChatChannels chatChannel;
 
     /**
      * Constructs a RollMessageBuilder with the specified parameters.
      *
-     * @param playerName the name of the player who made the roll
+     * @param player the name of the player who made the roll
      * @param message the formatted dice roll result
      * @param chatChannels the chat channel for the message
      * @param chatVolume the volume/range of the message
      */
-    public RollMessageBuilder(String playerName, MutableComponent message, ChatChannels chatChannels, ChatVolumes chatVolume) {
-        this.playerName = playerName;
-        this.message = message;
+    public RollMessage(Component player, MutableComponent message, ChatChannels chatChannels, ChatVolumes chatVolume) {
+        this.player = player.copy().withStyle(ChatFormatting.GREEN);
         this.chatVolume = chatVolume;
         this.chatChannel = chatChannels;
-        this.result = Component.empty();
-        assembleMessage();
-    }
-
-    /**
-     * Assembles the complete message by combining prefix, player name, and roll result.
-     */
-    public void assembleMessage() {
-        MutableComponent prefix = Component.literal("[DICE] ").withStyle(ChatFormatting.GOLD);
-        MutableComponent player = Component.literal(playerName).withStyle(ChatFormatting.GREEN);
-        MutableComponent content = Component.literal(": ").append(message).withStyle(ChatFormatting.GOLD);
-        result.append(prefix).append(player).append(content);
+        this.result = Component.translatable("frs.text.roll.roll_message", this.player, message).withStyle(ChatFormatting.GOLD);
     }
 
     /**

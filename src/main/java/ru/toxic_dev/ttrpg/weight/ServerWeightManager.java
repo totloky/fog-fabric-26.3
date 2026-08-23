@@ -1,6 +1,5 @@
 package ru.toxic_dev.ttrpg.weight;
 
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Inventory;
@@ -9,17 +8,15 @@ import net.minecraft.world.item.ItemStack;
 import ru.toxic_dev.data_components.FrsDataComponents;
 import ru.toxic_dev.data_components.ItemWeightComponent;
 import ru.toxic_dev.effects.Effects;
-import ru.toxic_dev.network.common.PacketsS2C;
+import ru.toxic_dev.ttrpg.attributes.BoundedStats;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
-import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
+import ru.toxic_dev.ttrpg.attributes.FrsAttributesManager;
+import ru.toxic_dev.ttrpg.attributes.PlayerFrsFieldsAccessor;
 
 public class ServerWeightManager {
     public static void handleWeight(Player player, Inventory inventory) {
         float weight = calculateInventoryWeight(inventory);
-        FrsAttributesContainer container = PlayerFrsAttributesAccessor.getAttributes(player);
-        container.setWeight((int) weight);
-        PlayerFrsAttributesAccessor.setAttributes(player, container);
-        PacketsS2C.sendPlayerContainer(container, (ServerPlayer) player);
+        FrsAttributesManager.updateBoundedStat(player, BoundedStats.WEIGHT, (int) weight);
     }
 
 
@@ -41,7 +38,7 @@ public class ServerWeightManager {
 
 
     public static void assignWeightEffect(Player player) {
-        FrsAttributesContainer container = PlayerFrsAttributesAccessor.getAttributes(player);
+        FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
         float weight = calculateInventoryWeight(player.getInventory());
         assignWeightEffect(player, weight, container.getMaxWeight());
     }

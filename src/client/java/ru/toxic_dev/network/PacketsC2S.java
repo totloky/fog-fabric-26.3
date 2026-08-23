@@ -5,13 +5,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import ru.toxic_dev.network.common.payloads.client.*;
-import ru.toxic_dev.ttrpg.WeaponActionTypes;
+import ru.toxic_dev.ttrpg.ActionTypes;
+import ru.toxic_dev.ttrpg.abilities.Ability;
 import ru.toxic_dev.ttrpg.attributes.StrictStats;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 
 import java.util.*;
 
-import static ru.toxic_dev.FRSClient.CLIENT_CHAT_MANAGER;
+import static ru.toxic_dev.FrsClient.CLIENT_CHAT_MANAGER;
 
 /**
  * Utility class for sending client-to-server packets.
@@ -28,7 +29,7 @@ public class PacketsC2S {
     public static void sendChatMessageC2S(Player player, String content) {
         ChatMessagePayloadC2S payload = new ChatMessagePayloadC2S(
                 player.getDisplayName().getString(), content,
-                CLIENT_CHAT_MANAGER.getChannelIndex(), CLIENT_CHAT_MANAGER.getVolumeIndex());
+                CLIENT_CHAT_MANAGER.getChatChannel(), CLIENT_CHAT_MANAGER.getChatVolume());
 
         ClientPlayNetworking.send(payload);
     }
@@ -155,13 +156,28 @@ public class PacketsC2S {
         ClientPlayNetworking.send(payload);
     }
 
-    public static void weaponInteractionC2S(ItemStack stack, WeaponActionTypes actionType) {
+    public static void weaponInteractionC2S(ItemStack stack, ActionTypes actionType) {
         ItemStackAttackPayloadC2S payload = new ItemStackAttackPayloadC2S(stack, actionType);
         ClientPlayNetworking.send(payload);
     }
 
-    public static void weaponTargetedInteractionC2S(ItemStack stack, WeaponActionTypes actionType, Entity target) {
+    public static void weaponTargetedInteractionC2S(ItemStack stack, ActionTypes actionType, Entity target) {
         ItemStackTargetedAttackPayloadC2S payload = new ItemStackTargetedAttackPayloadC2S(stack, actionType, target.getUUID());
+        ClientPlayNetworking.send(payload);
+    }
+
+    public static void abilityInteractionC2S(ItemStack stack) {
+        ItemStackAbilityPayloadC2S payload = new ItemStackAbilityPayloadC2S(stack);
+        ClientPlayNetworking.send(payload);
+    }
+
+    public static void abilityTargetedInteractionC2S(ItemStack stack, Entity target) {
+        ItemStackTargetedAbilityPayloadC2S payload = new ItemStackTargetedAbilityPayloadC2S(stack, target.getUUID());
+        ClientPlayNetworking.send(payload);
+    }
+
+    public static void loadAbilityC2S(Ability ability) {
+        LoadAbilityPayloadC2S payload = new LoadAbilityPayloadC2S(ability);
         ClientPlayNetworking.send(payload);
     }
 }

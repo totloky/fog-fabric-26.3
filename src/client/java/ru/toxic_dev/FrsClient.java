@@ -11,19 +11,17 @@ import org.lwjgl.glfw.GLFW;
 import ru.toxic_dev.chat.ClientChatManager;
 import ru.toxic_dev.chat.enums.ChatChannels;
 import ru.toxic_dev.chat.enums.ChatVolumes;
-import ru.toxic_dev.gui.CharacterSheetScreen;
-import ru.toxic_dev.gui.EncounterBarHud;
-import ru.toxic_dev.gui.EncounterScreen;
-import ru.toxic_dev.gui.EncountersListScreen;
+import ru.toxic_dev.gui.*;
+import ru.toxic_dev.lighter.TargetHighlightClient;
 import ru.toxic_dev.network.ClientPacketHandler;
 import ru.toxic_dev.ttrpg.EncounterClient;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
-import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
+import ru.toxic_dev.ttrpg.attributes.PlayerFrsFieldsAccessor;
 
 import java.util.LinkedHashMap;
 import java.util.UUID;
 
-public class FRSClient implements ClientModInitializer {
+public class FrsClient implements ClientModInitializer {
 
 	public static LinkedHashMap<UUID, EncounterClient> CLIENT_ENCOUNTERS;
 	public static ClientChatManager CLIENT_CHAT_MANAGER;
@@ -39,6 +37,8 @@ public class FRSClient implements ClientModInitializer {
 		CLIENT_CHAT_MANAGER = new ClientChatManager(ChatChannels.COMMON, ChatVolumes.SPEECH);
 		subscribeWorldJoinEvent();
 		subscribeWorldDisconnectEvent();
+		registerTargetHighlight();
+		//TargetHighlightClient.init();
 		registerGui();
 		EncounterBarHud.onInitialize();
 	}
@@ -51,6 +51,14 @@ public class FRSClient implements ClientModInitializer {
 	private void subscribeWorldDisconnectEvent() {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			CLIENT_ENCOUNTERS.clear();
+		});
+	}
+
+	private void registerTargetHighlight() {
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			if (client.player != null) {
+				TargetHighlightClient.tick(client);
+			}
 		});
 	}
 
@@ -71,6 +79,7 @@ public class FRSClient implements ClientModInitializer {
 			while (keyBindingO.consumeClick()) {
 				if (client.player != null) {
 					client.setScreen(new CharacterSheetScreen());
+					//client.setScreen(new AbilitiesScreen(new ArrayList<Ability>()));
 				}
 			}
 		});
@@ -87,7 +96,7 @@ public class FRSClient implements ClientModInitializer {
 				Player serverPlayer = client.player;
 				if (serverPlayer == null) return;
 
-				FrsAttributesContainer container = PlayerFrsAttributesAccessor.getAttributes(serverPlayer);
+				FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(serverPlayer);
 				if (PERMISSION_LEVEL >= 2) {
 					client.setScreen(new EncountersListScreen());
 				} else if (container.isEncounterInProgress()) {

@@ -9,13 +9,15 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import ru.toxic_dev.FRSClient;
+import net.minecraft.world.entity.player.PlayerSkin;
+import ru.toxic_dev.FrsClient;
 import ru.toxic_dev.ttrpg.EncounterClient;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
-import ru.toxic_dev.ttrpg.attributes.PlayerFrsAttributesAccessor;
+import ru.toxic_dev.ttrpg.attributes.PlayerFrsFieldsAccessor;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityTypes;
 
+import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 
 /**
@@ -38,8 +40,8 @@ public class EncounterBarHud {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
 
-        FrsAttributesContainer attributesContainer = PlayerFrsAttributesAccessor.getAttributes(player);
-        EncounterClient encounter = FRSClient.CLIENT_ENCOUNTERS.get(attributesContainer.getEncounter());
+        FrsAttributesContainer attributesContainer = PlayerFrsFieldsAccessor.getAttributes(player);
+        EncounterClient encounter = FrsClient.CLIENT_ENCOUNTERS.get(attributesContainer.getEncounter());
 
         if (encounter == null || !attributesContainer.isEncounterInProgress()) {
             return;
@@ -80,12 +82,14 @@ public class EncounterBarHud {
 
     private static void renderPlayerHead(GuiGraphicsExtractor graphics, Player player, int x, int y, int size)  {
         Minecraft client = Minecraft.getInstance();
-        Identifier skinTexture;
         try {
-            skinTexture = client.getSkinManager().get(player.getGameProfile()).get().get().body().texturePath();
-            graphics.blit(RenderPipelines.GUI_TEXTURED ,skinTexture, x, y, size, size, 16, 16, 8, 8, 64, 64);
+            Optional<PlayerSkin> playerSkin = client.getSkinManager().get(player.getGameProfile()).get();
+            if (playerSkin.isPresent()) {
+                Identifier skinTexture = playerSkin.get().body().texturePath();
+                graphics.blit(RenderPipelines.GUI_TEXTURED, skinTexture, x, y, size, size, 16, 16, 8, 8, 64, 64);
+            }
         } catch (InterruptedException | ExecutionException e) {
-
+            e.printStackTrace();
         }
     }
 }

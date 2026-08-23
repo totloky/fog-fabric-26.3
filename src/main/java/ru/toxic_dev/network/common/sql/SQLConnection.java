@@ -4,8 +4,8 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 
-import static ru.toxic_dev.FRS.LOGGER;
-import static ru.toxic_dev.FRS.DATABASE_CONNECTION_CONFIG;
+import static ru.toxic_dev.FrsMain.LOGGER;
+import static ru.toxic_dev.FrsMain.DATABASE_CONNECTION_CONFIG;
 
 public class SQLConnection {
     private static Connection connection;

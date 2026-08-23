@@ -16,9 +16,18 @@
   "frs.text.chat_stat_mind": "разум ",
   "frs.text.chat_stat_spirit": "дух ",
 
-  "frs.text.action.use": "используя",
+  "frs.text.command.roll_example": "Использование: /roll [формула]. Пример: /roll d6+d6+4",
+  "frs.text.command.wrong_formula": "Необрабатываемая формула броска",
+
+  "frs.text.roll.roll_message": "[DICE] %1$s: %2$s",
+  "frs.text.roll.weapon_roll_message": "[WEAPON] %1$s %2$s используя %3$s %4$s",
+  "frs.text.roll.weapon_targeted_roll_message": "[WEAPON] %1$s %2$s %3$s используя %4$s %5$s",
+  "frs.text.roll.ability_roll_message": "[ABILITY] %1$s %2$s используя %3$s %4$s",
+  "frs.text.roll.ability_targeted_roll_message": "[ABILITY] %1$s %2$s %3$s используя %4$s %5$s",
+
   "frs.text.action.attack": "атакует",
   "frs.text.action.heal": "лечит",
+  "frs.text.action.denied": "У вас нет подходящих очков действий или сейчас не ваш ход",
 
   "effect.frs.jump_reduction": "Тяжеловесность",
 

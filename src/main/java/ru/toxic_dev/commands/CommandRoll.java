@@ -7,7 +7,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
 import ru.toxic_dev.chat.MessageSender;
-import ru.toxic_dev.chat.RollMessageBuilder;
+import ru.toxic_dev.chat.RollMessage;
 import ru.toxic_dev.chat.enums.ChatChannels;
 import ru.toxic_dev.chat.enums.ChatVolumes;
 import ru.toxic_dev.utils.RollingUtil;
@@ -27,7 +27,7 @@ public class CommandRoll {
                     .requires(Commands.hasPermission(Commands.LEVEL_ALL))
                     .executes(context -> {
                         context.getSource()
-                                .sendSystemMessage(Component.literal("Usage: /roll [expression]. Example: /roll d6+d6+4"));
+                                .sendSystemMessage(Component.translatable("frs.text.command.roll_example"));
                         return 1;
                     }).then(Commands.argument("expression", StringArgumentType.string()).executes(context -> {
                         final String expression = StringArgumentType.getString(context, "expression");
@@ -35,10 +35,10 @@ public class CommandRoll {
                         if (mutableText == null) {
                             context.getSource()
                                     .sendSystemMessage(
-                                            Component.literal("Wrong expression").withStyle(ChatFormatting.RED));
+                                            Component.translatable("frs.text.command.wrong_formula").withStyle(ChatFormatting.RED));
                         } else {
-                            RollMessageBuilder rollMessageBuilder = new RollMessageBuilder(
-                                    context.getSource().getDisplayName().getString(),
+                            RollMessage rollMessageBuilder = new RollMessage(
+                                    context.getSource().getDisplayName(),
                                     mutableText,
                                     ChatChannels.ROLL,
                                     ChatVolumes.SPEECH);

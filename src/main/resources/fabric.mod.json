@@ -17,10 +17,10 @@
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"ru.toxic_dev.FRS"
+			"ru.toxic_dev.FrsMain"
 		],
 		"client": [
-			"ru.toxic_dev.FRSClient"
+			"ru.toxic_dev.FrsClient"
 		]
 	},
 	"mixins": [

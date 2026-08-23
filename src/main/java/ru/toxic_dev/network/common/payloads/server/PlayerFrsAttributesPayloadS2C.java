@@ -4,6 +4,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import ru.toxic_dev.network.common.NetworkConstants;
+import ru.toxic_dev.ttrpg.abilities.ManaPoolContainer;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
 
 import java.util.Optional;
@@ -15,11 +16,11 @@ import java.util.UUID;
  *
  * @param container the FrsAttributesContainer containing all player attribute data
  */
-public record PlayerFRSAttributesPayloadS2C(FrsAttributesContainer container) implements CustomPacketPayload {
+public record PlayerFrsAttributesPayloadS2C(FrsAttributesContainer container) implements CustomPacketPayload {
 
-    public static final Type<PlayerFRSAttributesPayloadS2C> TYPE = new Type<>(NetworkConstants.PLAYER_S2C_FRS_ATTRIBUTES_CONTAINER);
+    public static final Type<PlayerFrsAttributesPayloadS2C> TYPE = new Type<>(NetworkConstants.PLAYER_S2C_FRS_ATTRIBUTES_CONTAINER);
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, PlayerFRSAttributesPayloadS2C> STREAM_CODEC =
+    public static final StreamCodec<RegistryFriendlyByteBuf, PlayerFrsAttributesPayloadS2C> STREAM_CODEC =
             StreamCodec.of(
                     (buf, payload) -> {
                         buf.writeInt(payload.container.getPhysique());
@@ -30,8 +31,7 @@ public record PlayerFRSAttributesPayloadS2C(FrsAttributesContainer container) im
                         buf.writeInt(payload.container.getSpirit());
                         buf.writeFloat(payload.container.getHealth());
                         buf.writeFloat(payload.container.getMaxHealth());
-                        buf.writeFloat(payload.container.getMana());
-                        buf.writeFloat(payload.container.getMaxMana());
+                        ManaPoolContainer.STREAM_CODEC.encode(buf, payload.container.getManaContainer());
                         buf.writeFloat(payload.container.getWeight());
                         buf.writeFloat(payload.container.getMaxWeight());
                         buf.writeFloat(payload.container.getPrimaryActions());
@@ -42,16 +42,35 @@ public record PlayerFRSAttributesPayloadS2C(FrsAttributesContainer container) im
                         buf.writeBoolean(uuidOptional.isPresent());
                         uuidOptional.ifPresent(buf::writeUUID);
                     },
-                    buf -> new PlayerFRSAttributesPayloadS2C(
-                            FrsAttributesContainer.builder()
-                                    .stats(buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt())
-                                    .health(buf.readFloat(), buf.readFloat())
-                                    .mana(buf.readFloat(), buf.readFloat())
-                                    .weight(buf.readFloat(), buf.readFloat())
-                                    .actions(buf.readFloat(), buf.readFloat())
-                                    .encounter(buf.readBoolean(), determinateActiveEncounter(buf))
-                                    .build()
-                    )
+                    buf -> {
+                        int physique = buf.readInt();
+                        int flair = buf.readInt();
+                        int agility = buf.readInt();
+                        int constitution = buf.readInt();
+                        int mind = buf.readInt();
+                        int spirit = buf.readInt();
+                        float health = buf.readFloat();
+                        float maxHealth = buf.readFloat();
+                        ManaPoolContainer manaContainer = ManaPoolContainer.STREAM_CODEC.decode(buf);
+                        float weight = buf.readFloat();
+                        float maxWeight = buf.readFloat();
+                        float primaryActions = buf.readFloat();
+                        float secondaryActions = buf.readFloat();
+                        boolean encounterInProgress = buf.readBoolean();
+                        UUID encounter = buf.readBoolean() ? buf.readUUID() : null;
+
+                        FrsAttributesContainer container =
+                                FrsAttributesContainer.builder()
+                                        .stats(physique, flair, agility, constitution, mind, spirit)
+                                        .health(health, maxHealth)
+                                        .mana(manaContainer)
+                                        .weight(weight, maxWeight)
+                                        .actions(primaryActions, secondaryActions)
+                                        .encounter(encounterInProgress, encounter)
+                                        .build();
+
+                        return new PlayerFrsAttributesPayloadS2C(container);
+                    }
             );
 
     /**

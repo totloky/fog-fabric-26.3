@@ -3,7 +3,7 @@ package ru.toxic_dev.gui.utils;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
-import ru.toxic_dev.gui.enums.ButtonIcons;
+import ru.toxic_dev.gui.enums.Icons;
 import ru.toxic_dev.gui.enums.ButtonSizes;
 
 /**
@@ -24,7 +24,7 @@ public class GuiUtils {
      * @param isHovered whether the mouse is hovering over the button
      * @param isPressed whether the button is currently pressed
      */
-    public static void drawButton(GuiGraphicsExtractor context, int x, int y, ButtonIcons icon, ButtonSizes size, boolean isHovered, boolean isPressed) {
+    public static void drawButton(GuiGraphicsExtractor context, int x, int y, Icons icon, ButtonSizes size, boolean isHovered, boolean isPressed) {
         drawButton(context, x, y, size, isHovered, isPressed);
         drawIcon(context, x, y, icon, size.getWidth(), size.getHeight(), isHovered, isPressed);
     }
@@ -66,7 +66,7 @@ public class GuiUtils {
      * @param isHovered whether the mouse is hovering over the button
      * @param isPressed whether the button is currently pressed
      */
-    public static void drawIcon(GuiGraphicsExtractor context, int x, int y, ButtonIcons icon, int buttonWidth, int buttonHeight, boolean isHovered, boolean isPressed) {
+    public static void drawIcon(GuiGraphicsExtractor context, int x, int y, Icons icon, int buttonWidth, int buttonHeight, boolean isHovered, boolean isPressed) {
         int iconU = icon.getU();
         int iconV = icon.getV();
         int iconHeight = icon.getHeight();
@@ -75,14 +75,14 @@ public class GuiUtils {
         int iconY = y + calcMargin(buttonHeight, iconHeight);
 
         if (isPressed) {
-            if (icon != ButtonIcons.START && icon != ButtonIcons.REFRESH) {
+            if (icon != Icons.START && icon != Icons.REFRESH) {
                 iconV += iconHeight;
-                if (icon == ButtonIcons.CHECK || icon == ButtonIcons.PLUS) {
+                if (icon == Icons.CHECK || icon == Icons.PLUS) {
                     iconV += iconHeight;
                 }
             }
         } else if (isHovered) {
-            if (icon == ButtonIcons.CHECK || icon == ButtonIcons.PLUS) {
+            if (icon == Icons.CHECK || icon == Icons.PLUS) {
                 iconV += iconHeight;
             }
         }

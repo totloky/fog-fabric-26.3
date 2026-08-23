@@ -10,8 +10,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import ru.toxic_dev.FRSClient;
-import ru.toxic_dev.gui.enums.ButtonIcons;
+import ru.toxic_dev.FrsClient;
+import ru.toxic_dev.gui.enums.Icons;
 import ru.toxic_dev.gui.enums.ButtonSizes;
 import ru.toxic_dev.gui.utils.FrsButtonWidget;
 import ru.toxic_dev.gui.utils.FrsScrollableButtonWidget;
@@ -217,7 +217,7 @@ public class EncounterScreen extends Screen {
 
         addWidget(buttonClose);
 
-        if (isPlayerGM || FRSClient.PERMISSION_LEVEL > 2) {
+        if (isPlayerGM || FrsClient.PERMISSION_LEVEL > 2) {
             addWidget(buttonBack);
             if (isPlayerGM) {
                 if (encounterClient.isInProgress()) {
@@ -326,7 +326,7 @@ public class EncounterScreen extends Screen {
                     .textureSize(217, 24)
                     .texturePosition(273, 68, 0, 0, 0, 0)
                     .motherWidget(this.scrollableWidget)
-                    .icon(ButtonIcons.PLUS)
+                    .icon(Icons.PLUS)
                     .build();
 
             scrollableButtons.add(addButton);
@@ -351,7 +351,7 @@ public class EncounterScreen extends Screen {
             }
         }
 
-        if (isPlayerGM || FRSClient.PERMISSION_LEVEL > 2) {
+        if (isPlayerGM || FrsClient.PERMISSION_LEVEL > 2) {
             drawBackButton(context, buttonBack, mouseX, mouseY);
             if (isPlayerGM) {
                 if (encounterClient.isInProgress()) {
@@ -373,19 +373,19 @@ public class EncounterScreen extends Screen {
     }
 
     public void drawStartButton(GuiGraphicsExtractor context, Button widget, int mouseX, int mouseY) {
-        GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonIcons.START, ButtonSizes.SMALL, widget.isMouseOver(mouseX, mouseY), false);
+        GuiUtils.drawButton(context, widget.getX(), widget.getY(), Icons.START, ButtonSizes.SMALL, widget.isMouseOver(mouseX, mouseY), false);
     }
 
     public void drawStopButton(GuiGraphicsExtractor context, Button widget, int mouseX, int mouseY) {
-        GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonIcons.STOP, ButtonSizes.SMALL, widget.isMouseOver(mouseX, mouseY), false);
+        GuiUtils.drawButton(context, widget.getX(), widget.getY(), Icons.STOP, ButtonSizes.SMALL, widget.isMouseOver(mouseX, mouseY), false);
     }
 
     public void drawRollButton(GuiGraphicsExtractor context, FrsButtonWidget widget, int mouseX, int mouseY) {
-        GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonIcons.ROLL, ButtonSizes.SMALL, widget.isMouseOver(mouseX, mouseY), widget.isPressed());
+        GuiUtils.drawButton(context, widget.getX(), widget.getY(), Icons.ROLL, ButtonSizes.SMALL, widget.isMouseOver(mouseX, mouseY), widget.isPressed());
     }
 
     public void drawRefillButton(GuiGraphicsExtractor context, FrsButtonWidget widget, int mouseX, int mouseY) {
-        GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonIcons.REFRESH, ButtonSizes.SMALL, widget.isMouseOver(mouseX, mouseY), widget.isPressed());
+        GuiUtils.drawButton(context, widget.getX(), widget.getY(), Icons.REFRESH, ButtonSizes.SMALL, widget.isMouseOver(mouseX, mouseY), widget.isPressed());
     }
 
     public void drawEndTurnButton(GuiGraphicsExtractor context, FrsButtonWidget widget, int mouseX, int mouseY) {
@@ -423,11 +423,11 @@ public class EncounterScreen extends Screen {
     }
 
     private void drawCloseButton(GuiGraphicsExtractor context, Button widget, int mouseX, int mouseY) {
-        GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonIcons.CROSS, ButtonSizes.TINY, widget.isMouseOver(mouseX, mouseY), false);
+        GuiUtils.drawButton(context, widget.getX(), widget.getY(), Icons.CROSS, ButtonSizes.TINY, widget.isMouseOver(mouseX, mouseY), false);
     }
 
     private void drawBackButton(GuiGraphicsExtractor context, Button widget, int mouseX, int mouseY) {
-        GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonIcons.BACK_ARROW, ButtonSizes.TINY, widget.isMouseOver(mouseX, mouseY), false);
+        GuiUtils.drawButton(context, widget.getX(), widget.getY(), Icons.BACK_ARROW, ButtonSizes.TINY, widget.isMouseOver(mouseX, mouseY), false);
     }
 
     private void drawQueueForwardButton(GuiGraphicsExtractor context, Button widget, int mouseX, int mouseY) {

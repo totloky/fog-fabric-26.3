@@ -7,7 +7,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import ru.toxic_dev.gui.enums.ButtonIcons;
+import ru.toxic_dev.gui.enums.Icons;
 import ru.toxic_dev.gui.enums.ButtonSizes;
 import ru.toxic_dev.gui.utils.FrsButtonWidget;
 import ru.toxic_dev.gui.utils.FrsScrollableButtonWidget;
@@ -204,7 +204,7 @@ public class PlayerPickUpScreen extends Screen {
     }
 
     public void drawSelectButton(GuiGraphicsExtractor context, Button widget, int mouseX, int mouseY) {
-        GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonIcons.CHECK, ButtonSizes.SMALL, widget.isMouseOver(mouseX, mouseY), buttonPickUp.isPressed());
+        GuiUtils.drawButton(context, widget.getX(), widget.getY(), Icons.CHECK, ButtonSizes.SMALL, widget.isMouseOver(mouseX, mouseY), buttonPickUp.isPressed());
     }
 
     public void drawSearchButton(GuiGraphicsExtractor context, Button widget, int mouseX, int mouseY) {
@@ -218,11 +218,11 @@ public class PlayerPickUpScreen extends Screen {
     }
 
     public void drawBackButton(GuiGraphicsExtractor context, Button widget, int mouseX, int mouseY) {
-        GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonIcons.BACK_ARROW, ButtonSizes.TINY, widget.isMouseOver(mouseX, mouseY), false);
+        GuiUtils.drawButton(context, widget.getX(), widget.getY(), Icons.BACK_ARROW, ButtonSizes.TINY, widget.isMouseOver(mouseX, mouseY), false);
     }
 
     private void drawCloseButton(GuiGraphicsExtractor context, Button widget, int mouseX, int mouseY) {
-        GuiUtils.drawButton(context, widget.getX(), widget.getY(), ButtonIcons.CROSS, ButtonSizes.TINY, widget.isMouseOver(mouseX, mouseY), false);
+        GuiUtils.drawButton(context, widget.getX(), widget.getY(), Icons.CROSS, ButtonSizes.TINY, widget.isMouseOver(mouseX, mouseY), false);
     }
 
     public void fillEntityList(ArrayList<EncounterEntityImage> images) {
