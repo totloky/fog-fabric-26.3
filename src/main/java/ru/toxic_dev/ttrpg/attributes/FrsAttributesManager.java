@@ -57,7 +57,7 @@ public class FrsAttributesManager {
 
     public static void restorePrimaryPoints(Player player) {
         FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
-        container.setSecondaryActions(1.0F);
+        container.setPrimaryActions(1.0F);
         if (!player.level().isClientSide()) PacketsS2C.sendBoundedStat(container, (ServerPlayer) player, BoundedStats.ACTIONS_PRIMARY);
     }
 

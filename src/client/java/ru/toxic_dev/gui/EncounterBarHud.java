@@ -9,7 +9,6 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.player.PlayerSkin;
 import ru.toxic_dev.FrsClient;
 import ru.toxic_dev.ttrpg.EncounterClient;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
@@ -17,8 +16,7 @@ import ru.toxic_dev.ttrpg.attributes.PlayerFrsFieldsAccessor;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityTypes;
 
-import java.util.Optional;
-import java.util.concurrent.ExecutionException;
+import java.util.ArrayList;
 
 /**
  * HUD component that displays the encounter bar showing player and entity icons.
@@ -57,7 +55,7 @@ public class EncounterBarHud {
             graphics.blit(RenderPipelines.GUI_TEXTURED, HUD_TEXTURE, startX, 14, 11, 81, 18, 18, 256, 256);
 
             int imageIndex = i;
-            var entities = encounter.getEncounterEntitiesImages();
+            ArrayList<EncounterEntityImage> entities = encounter.getEncounterEntitiesImages();
             if (!entities.isEmpty()) {
                 imageIndex = i % entities.size();
             }
@@ -80,16 +78,14 @@ public class EncounterBarHud {
         }
     }
 
-    private static void renderPlayerHead(GuiGraphicsExtractor graphics, Player player, int x, int y, int size)  {
+    private static void renderPlayerHead(GuiGraphicsExtractor graphics, Player player, int x, int y, int size) {
         Minecraft client = Minecraft.getInstance();
-        try {
-            Optional<PlayerSkin> playerSkin = client.getSkinManager().get(player.getGameProfile()).get();
-            if (playerSkin.isPresent()) {
-                Identifier skinTexture = playerSkin.get().body().texturePath();
-                graphics.blit(RenderPipelines.GUI_TEXTURED, skinTexture, x, y, size, size, 16, 16, 8, 8, 64, 64);
-            }
-        } catch (InterruptedException | ExecutionException e) {
-            e.printStackTrace();
-        }
+        client.getSkinManager().get(player.getGameProfile())
+            .thenAccept(playerSkin -> {
+                if (playerSkin.isPresent()) {
+                    Identifier skinTexture = playerSkin.get().body().texturePath();
+                    graphics.blit(RenderPipelines.GUI_TEXTURED, skinTexture, x, y, size, size, 16, 16, 8, 8, 64, 64);
+                }
+            });
     }
 }

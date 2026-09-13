@@ -29,8 +29,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Handles event subscriptions for player join and disconnect events.
- * Manages encounter synchronization and player attribute loading/saving.
+ * Handles event subscriptions for player join, disconnect, and respawn events.
+ * Manages encounter synchronization (including player reconnection to encounters),
+ * player attribute loading from database, and attribute saving on disconnect.
  */
 public class EventsSubscription {
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -45,23 +46,41 @@ public class EventsSubscription {
 
     /**
      * Registers the player join event handler.
-     * Loads player attributes from database and synchronizes encounter data.
+     * Handles encounter reconnection for all active encounters (checks if player was in any encounter
+     * and re-synchronizes their data), sends encounter content to GMs, and loads player attributes
+     * from database.
      */
     public static void subscribeJoinEvent() {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            FrsMain.LOGGER.info("JOIN event - Thread: {}", Thread.currentThread().getName());
             ServerPlayer player = handler.getPlayer();
+            
+            // Handle encounter reconnection for all active encounters
+            for (EncounterServer encounter : FrsMain.ENCOUNTER_STORAGE.values()) {
+                boolean isEncounterPlayer = encounter.getEncounterEntitiesImages().stream()
+                        .anyMatch(image -> image.getEntityUuid().equals(player.getUUID()));
+                
+                if (isEncounterPlayer) {
+                    encounter.notifyAboutPlayerReconnect(player);
+                    PacketsS2C.sendEncounterContent(encounter, player);
+                }
+            }
+            
+            // Send encounter content to GMs
             if (player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
                 for (EncounterServer encounter : FrsMain.ENCOUNTER_STORAGE.values()) {
                     PacketsS2C.sendEncounterContent(encounter, player);
                 }
             }
 
-            try (Connection connection = SQLConnection.getConnection();
+            // Get player attributes from database
+            FrsAttributesContainer attributesContainer = PlayerFrsFieldsAccessor.getAttributes(player);
+            try {
+                Connection connection = SQLConnection.getConnection();
                 PreparedStatement preparedStatement_stats = connection.prepareStatement(
-                         "SELECT * FROM public.players WHERE name = ?")) {
+                         "SELECT * FROM public.players WHERE name = ?");
                 preparedStatement_stats.setString(1, "totloky"); //TODO player.getName().getString());
 
-                FrsAttributesContainer attributesContainer = PlayerFrsFieldsAccessor.getAttributes(player);
                 try (ResultSet resultSet = preparedStatement_stats.executeQuery()) {
                     if (resultSet.next()) {
                         attributesContainer.setPhysique(resultSet.getInt(StrictStats.PHYSIQUE.getName()));
@@ -83,25 +102,23 @@ public class EventsSubscription {
                         attributesContainer.setSecondaryActions(1);
                         PlayerFrsFieldsAccessor.setAttributes(player, attributesContainer);
                     }
-                    PacketsS2C.sendPlayerContainer(attributesContainer, player);
-                    PacketsS2C.sendPlayerRole(player);
                 }
+                preparedStatement_stats.close();
             } catch (SQLException e) {
                 e.printStackTrace();
             }
 
-
+            // Get player abilities from database
             ArrayList<Ability> abilities = new ArrayList<>();
-            try (Connection connection = SQLConnection.getConnection();
-                 PreparedStatement preparedStatement_abilities = connection.prepareStatement(
+            try {
+                Connection connection = SQLConnection.getConnection();
+                PreparedStatement preparedStatement_abilities = connection.prepareStatement(
                          "SELECT a.name, a.ability_target, a.action_type, a.formula, " +
                                  "a.range, a.cooldown, a.radius, a.type, a.cost_json " +
                                  "FROM abilities a " +
                                  "JOIN player_abilities pa ON a.id = pa.ability_id " +
-                                 "WHERE pa.player_name = ?")) {
+                                 "WHERE pa.player_name = ?");
                 preparedStatement_abilities.setString(1, "totloky"); //TODO player.getName().getString());
-
-
 
                 try (ResultSet resultSet = preparedStatement_abilities.executeQuery()) {
                     while (resultSet.next()) {
@@ -123,11 +140,17 @@ public class EventsSubscription {
                 } catch (JsonProcessingException e) {
                     e.printStackTrace();
                 }
+                preparedStatement_abilities.close();
             } catch (SQLException e) {
                 e.printStackTrace();
             }
-
             PlayerFrsFieldsAccessor.setAbilities(player, abilities);
+
+            SQLConnection.closeConnection();
+
+            // Send attributes to client
+            PacketsS2C.sendPlayerContainer(attributesContainer, player);
+            PacketsS2C.sendPlayerRole(player);
             PacketsS2C.sendPlayerAbilities(abilities, player);
         });
     }
@@ -138,21 +161,27 @@ public class EventsSubscription {
      */
     public static void subscribeDisconnectEvent() {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            FrsMain.LOGGER.info("DISCONNECT event - Thread: {}", Thread.currentThread().getName());
             ServerPlayer player = handler.getPlayer();
             FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
             if (container.getEncounter() != null) {
                 FrsMain.ENCOUNTER_STORAGE.get(container.getEncounter()).notifyAboutPlayerDisconnect(player);
             }
 
-            try (Connection connection = SQLConnection.getConnection();
-                 PreparedStatement preparedStatement = connection.prepareStatement(
-                         "UPDATE public.stats SET current_hp = ? WHERE player = ?")) {
+            try {
+                Connection connection = SQLConnection.getConnection();
+                PreparedStatement preparedStatement = connection.prepareStatement(
+                         "UPDATE public.stats SET current_hp = ? WHERE player = ?");
                  //preparedStatement.setString(1, String.valueOf(container.getMana()));
                  preparedStatement.setString(1, String.valueOf((int) handler.player.getHealth()));
                  preparedStatement.setString(2, "totloky"); //TODO player.getName().getString());
+                 preparedStatement.executeUpdate();
+                 preparedStatement.close();
             } catch (SQLException e) {
                 e.printStackTrace();
             }
+            
+            SQLConnection.closeConnection();
         });
     }
 

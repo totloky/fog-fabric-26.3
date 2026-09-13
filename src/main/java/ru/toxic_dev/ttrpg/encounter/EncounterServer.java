@@ -3,7 +3,6 @@ package ru.toxic_dev.ttrpg.encounter;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import ru.toxic_dev.events_sub.EncounterPlayerJoinListener;
 import ru.toxic_dev.network.common.PacketsS2C;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesManager;
 
@@ -22,7 +21,7 @@ public class EncounterServer implements Encounter {
     public UUID encounterUUID;
     public List<UUID> gmUuidList;
     public MinecraftServer server;
-    private EncounterPlayerJoinListener playerReconnectListener;
+    private EncounterAction currentAction;
 
     /**
      * Creates a new encounter session with the specified Game Master.
@@ -35,8 +34,6 @@ public class EncounterServer implements Encounter {
         this.gmUuidList = new ArrayList<>();
         this.gmUuidList.add(gm.getUUID());
         this.server = server;
-        this.playerReconnectListener = new EncounterPlayerJoinListener(this);
-        this.playerReconnectListener.register();
     }
 
     /**
@@ -96,8 +93,6 @@ public class EncounterServer implements Encounter {
             }
         }
 
-        playerReconnectListener.clearEncounterOnClose();
-        playerReconnectListener = null;
         ENCOUNTER_STORAGE.remove(this.encounterUUID);
     }
 
