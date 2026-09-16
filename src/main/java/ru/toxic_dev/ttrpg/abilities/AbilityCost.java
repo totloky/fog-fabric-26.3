@@ -11,10 +11,10 @@ import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesManager;
 
 import java.util.EnumMap;
+import java.util.Map;
 
 public class AbilityCost {
-    private final float primaryActions;
-    private final float secondaryActions;
+    private final float actions;
     private final EnumMap<MagicTypes, Float> manaCost;
 
     @JsonCreator
@@ -22,40 +22,35 @@ public class AbilityCost {
             @JsonProperty("primaryActions") float primaryActions,
             @JsonProperty("secondaryActions") float secondaryActions,
             @JsonProperty("manaCost") EnumMap<MagicTypes, Float> manaCost) {
-        this.primaryActions = primaryActions;
-        this.secondaryActions = secondaryActions;
+        this.actions = primaryActions;
         this.manaCost = manaCost != null ? manaCost : new EnumMap<>(MagicTypes.class);
     }
 
     private AbilityCost(Builder builder) {
-        this.primaryActions = builder.primaryActions;
-        this.secondaryActions = builder.secondaryActions;
+        this.actions = builder.actions;
         this.manaCost = builder.manaCost;
     }
 
     public boolean attemptToUse(FrsAttributesContainer container, Player player) {
-        if (!(hasEnoughPrimaryActions(container)
-                && hasEnoughSecondaryActions(container)
-                && hasEnoughMana(container))) {
+        if (!hasEnoughActions(container) && hasEnoughMana(container)) {
             return false;
         }
 
-        FrsAttributesManager.consumePrimaryPoint(player, this.primaryActions);
-        FrsAttributesManager.consumeSecondaryPoint(player, this.secondaryActions);
+        boolean primaryConsumed = FrsAttributesManager.consumeActionPoint(player, this.actions);
+
+        if (primaryConsumed) {
+            FrsAttributesManager.burnMovementPoints(player);
+        }
 
         return true;
     }
 
-    private boolean hasEnoughPrimaryActions(FrsAttributesContainer container) {
-        return primaryActions <= container.getPrimaryActions();
-    }
-
-    private boolean hasEnoughSecondaryActions(FrsAttributesContainer container) {
-        return secondaryActions <= container.getSecondaryActions();
+    private boolean hasEnoughActions(FrsAttributesContainer container) {
+        return actions <= container.getEncounterData().getActions();
     }
 
     private boolean hasEnoughMana(FrsAttributesContainer container) {
-        for (var entry : manaCost.entrySet()) {
+        for (Map.Entry<MagicTypes, Float> entry : manaCost.entrySet()) {
             MagicTypes magicType = entry.getKey();
             float cost = entry.getValue();
             if (cost > container.getMana().getSpecifiedMana(magicType).getCurrentMana()) {
@@ -65,13 +60,11 @@ public class AbilityCost {
         return true;
     }
 
-    public float getPrimaryActions() { return primaryActions; }
-    public float getSecondaryActions() { return secondaryActions; }
+    public float getActions() { return actions; }
     public EnumMap<MagicTypes, Float> getManaCost() { return manaCost; }
 
     public static class Builder {
-        private float primaryActions = 0;
-        private float secondaryActions = 0;
+        private float actions = 0;
         private EnumMap<MagicTypes, Float> manaCost;
 
 
@@ -79,9 +72,8 @@ public class AbilityCost {
 
         }
 
-        public AbilityCost.Builder actionsCost(float primaryActions, float secondaryActions) {
-            this.primaryActions = primaryActions;
-            this.secondaryActions = secondaryActions;
+        public AbilityCost.Builder actionsCost(float actions) {
+            this.actions = actions;
             return this;
         }
 
@@ -109,13 +101,12 @@ public class AbilityCost {
 
     public static final Codec<AbilityCost> CODEC = RecordCodecBuilder.create(builder ->
             builder.group(
-                    Codec.FLOAT.optionalFieldOf("primaryActions", 0f).forGetter(AbilityCost::getPrimaryActions),
-                    Codec.FLOAT.optionalFieldOf("secondaryActions", 0f).forGetter(AbilityCost::getSecondaryActions),
+                    Codec.FLOAT.optionalFieldOf("actions", 0f).forGetter(AbilityCost::getActions),
                     MANA_COST_CODEC.optionalFieldOf("manaCost", new EnumMap<>(MagicTypes.class))
                             .forGetter(AbilityCost::getManaCost)
-            ).apply(builder, (primary, secondary, mana) ->
+            ).apply(builder, (actions, mana) ->
                     new Builder()
-                            .actionsCost(primary, secondary)
+                            .actionsCost(actions)
                             .manaCost(mana)
                             .build()
             )
@@ -124,8 +115,7 @@ public class AbilityCost {
     public static final StreamCodec<FriendlyByteBuf, AbilityCost> STREAM_CODEC =
             StreamCodec.of(
                     (buf, cost) -> {
-                        buf.writeFloat(cost.getPrimaryActions());
-                        buf.writeFloat(cost.getSecondaryActions());
+                        buf.writeFloat(cost.getActions());
                         EnumMap<MagicTypes, Float> mana = cost.getManaCost();
                         buf.writeVarInt(mana.size());
                         mana.forEach((type, value) -> {
@@ -134,15 +124,14 @@ public class AbilityCost {
                         });
                     },
                     buf -> {
-                        float primary = buf.readFloat();
-                        float secondary = buf.readFloat();
+                        float actions = buf.readFloat();
                         int size = buf.readVarInt();
                         EnumMap<MagicTypes, Float> mana = new EnumMap<>(MagicTypes.class);
                         for (int i = 0; i < size; i++) {
                             mana.put(buf.readEnum(MagicTypes.class), buf.readFloat());
                         }
                         return new Builder()
-                                .actionsCost(primary, secondary)
+                                .actionsCost(actions)
                                 .manaCost(mana)
                                 .build();
                     }

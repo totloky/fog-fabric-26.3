@@ -18,12 +18,9 @@ import ru.toxic_dev.data_components.ItemAbilityComponent;
 import ru.toxic_dev.network.common.payloads.client.*;
 import ru.toxic_dev.ttrpg.ActionTypes;
 import ru.toxic_dev.ttrpg.abilities.Ability;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesManager;
-import ru.toxic_dev.ttrpg.attributes.PlayerFrsFieldsAccessor;
+import ru.toxic_dev.ttrpg.attributes.*;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 import ru.toxic_dev.ttrpg.encounter.EncounterServer;
-import ru.toxic_dev.ttrpg.attributes.StrictStats;
 import ru.toxic_dev.ttrpg.encounter.ServerEncounterEntityImage;
 import ru.toxic_dev.utils.EncounterUtil;
 import ru.toxic_dev.utils.RollingUtil;
@@ -133,8 +130,8 @@ public class ServerPacketHandler {
                     for (UUID entitieUuid : entitiesUuidsList) {
                         Entity entity = context.player().level().getEntity(entitieUuid);
                         if (entity instanceof ServerPlayer) {
-                            FrsAttributesContainer attributesContainer = PlayerFrsFieldsAccessor.getAttributes((ServerPlayer) entity);
-                            if (attributesContainer.getEncounter() == null) {
+                            EncounterData encounterData = PlayerFrsFieldsAccessor.getAttributes((ServerPlayer) entity).getEncounterData();
+                            if (encounterData.getEncounter() == null) {
                                 encounter.markPlayer((ServerPlayer) entity);
                                 images.add(new EncounterEntityImage(entity));
                             }
@@ -287,8 +284,8 @@ public class ServerPacketHandler {
 
 
     private static void handleItemUsage(MinecraftServer server, ServerPlayer player, ItemStack stack, Entity target, ActionTypes actionType) {
-        FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
-        boolean isInEncounter = container.getEncounter() != null;
+        EncounterData encounterData = PlayerFrsFieldsAccessor.getAttributes(player).getEncounterData();
+        boolean isInEncounter = encounterData.getEncounter() != null;
 
         if (!stack.has(FrsDataComponents.WEAPON_DATA)) {
             return;
@@ -311,9 +308,9 @@ public class ServerPacketHandler {
             return;
         }
 
-        EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(container.getEncounter());
+        EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(encounterData.getEncounter());
         if (encounter == null) {
-            FrsAttributesManager.removePlayerFromEncounter(player, container.getEncounter());
+            FrsAttributesManager.removePlayerFromEncounter(player, encounterData.getEncounter());
             MessageSender.sendMessage(messageBuilder, server, player);
         } else if (encounter.primaryAction(player)) {
             MessageSender.sendMessage(messageBuilder, server, player);
@@ -331,8 +328,8 @@ public class ServerPacketHandler {
     }
 
     public static void handleAbilityUsage(MinecraftServer server, ServerPlayer player, Ability ability, Entity target) {
-        FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
-        boolean isInEncounter = container.getEncounter() != null;
+        EncounterData encounterData = PlayerFrsFieldsAccessor.getAttributes(player).getEncounterData();
+        boolean isInEncounter = encounterData.getEncounter() != null;
 
         Component targetDisplayName = target != null ? target.getDisplayName() : null;
         MutableComponent rollResult = RollingUtil.rollAbility(ability, player);
@@ -350,9 +347,9 @@ public class ServerPacketHandler {
             return;
         }
 
-        EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(container.getEncounter());
+        EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(encounterData.getEncounter());
         if (encounter == null) {
-            FrsAttributesManager.removePlayerFromEncounter(player, container.getEncounter());
+            FrsAttributesManager.removePlayerFromEncounter(player, encounterData.getEncounter());
             MessageSender.sendMessage(messageBuilder, server, player);
         } else if (encounter.primaryAction(player)) {
             MessageSender.sendMessage(messageBuilder, server, player);

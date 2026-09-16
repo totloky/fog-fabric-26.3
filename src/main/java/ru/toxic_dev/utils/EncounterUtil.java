@@ -6,7 +6,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
+import ru.toxic_dev.ttrpg.attributes.EncounterData;
 import ru.toxic_dev.ttrpg.attributes.PlayerFrsFieldsAccessor;
 
 import java.util.ArrayList;
@@ -37,8 +37,8 @@ public class EncounterUtil {
 
         List<Entity> filteredPlayers = nearbyPlayers.stream()
                 .filter(p -> {
-                    FrsAttributesContainer attributesContainer = PlayerFrsFieldsAccessor.getAttributes(p);
-                    return attributesContainer.getEncounter() == null;
+                    EncounterData encounterData = PlayerFrsFieldsAccessor.getAttributes(p).getEncounterData();
+                    return encounterData.getEncounter() == null;
                 })
                 .collect(Collectors.toList());
 

@@ -6,7 +6,8 @@
 		"ChatMessageClientMixin",
 		"ItemMixin",
 		"LivingEntityRenderStateMixin",
-		"LivingEntityRendererMixin"
+		"LivingEntityRendererMixin",
+		"PlayerClientMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

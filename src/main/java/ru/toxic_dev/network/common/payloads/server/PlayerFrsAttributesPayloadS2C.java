@@ -5,6 +5,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import ru.toxic_dev.network.common.NetworkConstants;
 import ru.toxic_dev.ttrpg.abilities.ManaPoolContainer;
+import ru.toxic_dev.ttrpg.attributes.EncounterData;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
 
 import java.util.Optional;
@@ -34,11 +35,14 @@ public record PlayerFrsAttributesPayloadS2C(FrsAttributesContainer container) im
                         ManaPoolContainer.STREAM_CODEC.encode(buf, payload.container.getManaContainer());
                         buf.writeFloat(payload.container.getWeight());
                         buf.writeFloat(payload.container.getMaxWeight());
-                        buf.writeFloat(payload.container.getPrimaryActions());
-                        buf.writeFloat(payload.container.getSecondaryActions());
+                        buf.writeFloat(payload.container.getEncounterData().getActions());
+                        buf.writeInt(payload.container.getEncounterData().getMovementPoints());
+                        buf.writeInt(payload.container.getEncounterData().getLastX());
+                        buf.writeInt(payload.container.getEncounterData().getLastY());
+                        buf.writeInt(payload.container.getEncounterData().getLastZ());
 
-                        buf.writeBoolean(payload.container.isEncounterInProgress());
-                        Optional<UUID> uuidOptional = Optional.ofNullable(payload.container.getEncounter());
+                        buf.writeBoolean(payload.container.getEncounterData().isEncounterInProgress());
+                        Optional<UUID> uuidOptional = Optional.ofNullable(payload.container.getEncounterData().getEncounter());
                         buf.writeBoolean(uuidOptional.isPresent());
                         uuidOptional.ifPresent(buf::writeUUID);
                     },
@@ -54,8 +58,11 @@ public record PlayerFrsAttributesPayloadS2C(FrsAttributesContainer container) im
                         ManaPoolContainer manaContainer = ManaPoolContainer.STREAM_CODEC.decode(buf);
                         float weight = buf.readFloat();
                         float maxWeight = buf.readFloat();
-                        float primaryActions = buf.readFloat();
-                        float secondaryActions = buf.readFloat();
+                        float actions = buf.readFloat();
+                        int movementPoints = buf.readInt();
+                        int lastX = buf.readInt();
+                        int lastY = buf.readInt();
+                        int lastZ = buf.readInt();
                         boolean encounterInProgress = buf.readBoolean();
                         UUID encounter = buf.readBoolean() ? buf.readUUID() : null;
 
@@ -65,8 +72,7 @@ public record PlayerFrsAttributesPayloadS2C(FrsAttributesContainer container) im
                                         .health(health, maxHealth)
                                         .mana(manaContainer)
                                         .weight(weight, maxWeight)
-                                        .actions(primaryActions, secondaryActions)
-                                        .encounter(encounterInProgress, encounter)
+                                        .encounterData(new EncounterData(movementPoints, lastX, lastY, lastZ, actions, encounter, encounterInProgress))
                                         .build();
 
                         return new PlayerFrsAttributesPayloadS2C(container);

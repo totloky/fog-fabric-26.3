@@ -9,7 +9,6 @@ import ru.toxic_dev.network.common.payloads.client.*;
 import ru.toxic_dev.network.common.payloads.server.*;
 import ru.toxic_dev.ttrpg.abilities.Ability;
 import ru.toxic_dev.ttrpg.attributes.BoundedStats;
-import ru.toxic_dev.ttrpg.attributes.Stats;
 import ru.toxic_dev.ttrpg.attributes.StrictStats;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 import ru.toxic_dev.ttrpg.encounter.EncounterServer;
@@ -163,6 +162,16 @@ public class PacketsS2C {
         ServerPlayNetworking.send(player, payload);
     }
 
+    public static void sendMovementPoints(ServerPlayer player, int movementPoints) {
+        MovementPointsPayloadS2C payload = new MovementPointsPayloadS2C(movementPoints);
+        ServerPlayNetworking.send(player, payload);
+    }
+
+    public static void sendActions(ServerPlayer player, float actions) {
+        ActionPointsPayloadS2C payload = new ActionPointsPayloadS2C(actions);
+        ServerPlayNetworking.send(player, payload);
+    }
+
     public static void sendStrictStat(FrsAttributesContainer container, ServerPlayer player, StrictStats stat) {
         PlayerFrsStrictAttributePayloadS2C payload = new PlayerFrsStrictAttributePayloadS2C(stat, container.getStrictStatValue(stat));
         ServerPlayNetworking.send(player, payload);
@@ -209,6 +218,8 @@ public class PacketsS2C {
         PayloadTypeRegistry.clientboundPlay().register(PlayerFrsStrictAttributePayloadS2C.TYPE, PlayerFrsStrictAttributePayloadS2C.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(PlayerFrsBoundedAttributePayloadS2C.TYPE, PlayerFrsBoundedAttributePayloadS2C.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(PlayerFrsAbilitiesPayloadS2C.TYPE, PlayerFrsAbilitiesPayloadS2C.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(MovementPointsPayloadS2C.TYPE, MovementPointsPayloadS2C.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ActionPointsPayloadS2C.TYPE, ActionPointsPayloadS2C.STREAM_CODEC);
 
         // C2S (Client to Server) payloads
         PayloadTypeRegistry.serverboundPlay().register(AddEntitiesToEncounterPayloadC2S.TYPE, AddEntitiesToEncounterPayloadC2S.STREAM_CODEC);

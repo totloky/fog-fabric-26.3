@@ -2,8 +2,6 @@ package ru.toxic_dev.ttrpg.attributes;
 
 import ru.toxic_dev.ttrpg.abilities.ManaPoolContainer;
 
-import java.util.UUID;
-
 public class FrsAttributesContainer {
     private int physique;
     private int flair;
@@ -17,11 +15,8 @@ public class FrsAttributesContainer {
     private ManaPoolContainer mana;
     private float weight;
     private float maxWeight;
-    private float primaryActions;
-    private float secondaryActions;
-
-    private UUID encounter;
-    private boolean isEncounterInProgress;
+    private int blocksSpeed;
+    private EncounterData encounterData;
 
     public static FrsAttributesContainer.Builder builder() {
         return new FrsAttributesContainer.Builder();
@@ -39,12 +34,11 @@ public class FrsAttributesContainer {
         this.maxHealth = builder.maxHealth;
         this.weight = builder.weight;
         this.maxWeight = builder.maxWeight;
-        this.primaryActions = builder.primaryActions;
-        this.secondaryActions = builder.secondaryActions;
         this.mana = builder.mana;
 
-        this.encounter = builder.encounter;
-        this.isEncounterInProgress = builder.isEncounterActive;
+        this.blocksSpeed = builder.blocksSpeed;
+
+        this.encounterData = builder.encounterData;
     }
 
     public FrsAttributesContainer() {
@@ -58,11 +52,9 @@ public class FrsAttributesContainer {
         this.constitution = 0;
         this.mind = 0;
         this.spirit = 0;
-        this.encounter = null;
+        this.encounterData = null;
     }
 
-
-    // Геттеры и сеттеры для сохраняемых статов
     public int getPhysique() {
         return physique;
     }
@@ -139,13 +131,6 @@ public class FrsAttributesContainer {
         this.maxWeight = maxWeight;
     }
 
-    public float getPrimaryActions() {
-        return primaryActions;
-    }
-    public void setPrimaryActions(float primaryActions) {
-        this.primaryActions = primaryActions;
-    }
-
     public ManaPoolContainer getManaContainer() {
         return mana;
     }
@@ -153,25 +138,18 @@ public class FrsAttributesContainer {
         this.mana = mana;
     }
 
-    public float getSecondaryActions() {
-        return secondaryActions;
+    public int getBlocksSpeed() {
+        return blocksSpeed;
     }
-    public void setSecondaryActions(float secondaryActions) {
-        this.secondaryActions = secondaryActions;
-    }
-
-    public UUID getEncounter() {
-        return encounter;
-    }
-    public void setEncounter(UUID encounter) {
-        this.encounter = encounter;
+    public void setBlocksSpeed(int blocksSpeed) {
+        this.blocksSpeed = blocksSpeed;
     }
 
-    public boolean isEncounterInProgress() {
-        return this.isEncounterInProgress;
+    public EncounterData getEncounterData() {
+        return encounterData;
     }
-    public void setEncounterInProgress(boolean encounterInProgress) {
-        this.isEncounterInProgress = encounterInProgress;
+    public void setEncounterData(EncounterData encounterData) {
+        this.encounterData = encounterData;
     }
 
     public void setStrictStatValue(StrictStats stat, int value) {
@@ -202,8 +180,7 @@ public class FrsAttributesContainer {
             case MAX_HEALTH -> this.maxHealth = value;
             case WEIGHT -> this.weight = value;
             case MAX_WEIGHT -> this.maxWeight = value;
-            case ACTIONS_PRIMARY -> this.primaryActions = value;
-            case ACTIONS_SECONDARY -> this.secondaryActions = value;
+            case ACTIONS -> this.encounterData.setActions(value);
         }
     }
 
@@ -213,8 +190,7 @@ public class FrsAttributesContainer {
             case MAX_HEALTH -> this.maxHealth;
             case WEIGHT -> this.weight;
             case MAX_WEIGHT -> this.maxWeight;
-            case ACTIONS_PRIMARY -> this.primaryActions;
-            case ACTIONS_SECONDARY -> this.secondaryActions;
+            case ACTIONS -> this.encounterData.getActions();
         };
     }
 
@@ -232,10 +208,8 @@ public class FrsAttributesContainer {
         private float weight;
         private float maxWeight;
 
-        private float primaryActions;
-        private float secondaryActions;
-        private UUID encounter;
-        private boolean isEncounterActive;
+        private EncounterData encounterData;
+        private int blocksSpeed;
 
         public Builder() {
 
@@ -268,14 +242,13 @@ public class FrsAttributesContainer {
             return this;
         }
 
-        public FrsAttributesContainer.Builder actions(float primaryActions, float secondaryActions) {
-            this.primaryActions = primaryActions;
-            this.secondaryActions = secondaryActions;
+        public FrsAttributesContainer.Builder movement(int blocksPerActionPoint) {
+            this.blocksSpeed = blocksPerActionPoint;
             return this;
         }
 
-        public FrsAttributesContainer.Builder encounter(boolean isEncounterActive, UUID encounter) {
-            this.encounter = encounter;
+        public FrsAttributesContainer.Builder encounterData(EncounterData encounterData) {
+            this.encounterData = encounterData;
             return this;
         }
 

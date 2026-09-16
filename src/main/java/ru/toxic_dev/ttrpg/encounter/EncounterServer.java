@@ -41,10 +41,15 @@ public class EncounterServer implements Encounter {
      * Sends updated encounter content to all recipients.
      */
     public void nextTurn() {
+        if (encounterImages.getFirst().entityType.equals(EncounterEntityTypes.PLAYER)) {
+            FrsAttributesManager.onEncounterTurnEnd(server.getPlayerList().getPlayer(encounterImages.getFirst().getEntityUuid()));
+        }
+
         EncounterEntityImage entity = this.encounterImages.removeFirst();
         this.encounterImages.addLast(entity);
+
         if (encounterImages.getFirst().entityType.equals(EncounterEntityTypes.PLAYER)) {
-            FrsAttributesManager.restoreActionPoints(server.getPlayerList().getPlayer(encounterImages.getFirst().getEntityUuid()));
+            FrsAttributesManager.onEncounterTurnStart(server.getPlayerList().getPlayer(encounterImages.getFirst().getEntityUuid()));
         }
         PacketsS2C.sendEncounterContent(this, getRecipients());
     }
@@ -98,14 +103,11 @@ public class EncounterServer implements Encounter {
 
     public boolean primaryAction(Player player) {
         if (checkTurn(player.getUUID())) {
-            return FrsAttributesManager.consumePrimaryPoint(player, 1);
-        }
-        return false;
-    }
-
-    public boolean secondaryAction(Player player) {
-        if (checkTurn(player.getUUID())) {
-            return FrsAttributesManager.consumeSecondaryPoint(player, 1);
+            boolean consumed = FrsAttributesManager.consumeActionPoint(player, 1);
+            if (consumed) {
+                FrsAttributesManager.burnMovementPoints(player);
+            }
+            return consumed;
         }
         return false;
     }

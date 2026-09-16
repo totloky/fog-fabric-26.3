@@ -7,6 +7,7 @@ import ru.toxic_dev.gui.EncountersListScreen;
 import ru.toxic_dev.gui.PlayerPickUpScreen;
 import ru.toxic_dev.network.common.payloads.server.*;
 import ru.toxic_dev.ttrpg.EncounterClient;
+import ru.toxic_dev.ttrpg.attributes.EncounterData;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesManager;
 import ru.toxic_dev.ttrpg.attributes.PlayerFrsFieldsAccessor;
@@ -39,13 +40,12 @@ public class ClientPacketHandler {
                     if (!FrsClient.CLIENT_ENCOUNTERS.containsKey(encounterUUID)) {
                         EncounterClient encounter = new EncounterClient(entityImages, gmUuids.contains(context.client().player.getUUID()), encounterUUID);
                         encounter.setInProgress(payload.inProgress());
-                        FrsAttributesContainer attributesContainer = PlayerFrsFieldsAccessor.getAttributes(context.player());
+                        EncounterData encounterData = PlayerFrsFieldsAccessor.getAttributes(context.player()).getEncounterData();
                         if (payload.inProgress()
-                                && !attributesContainer.isEncounterInProgress()
+                                && !encounterData.isEncounterInProgress()
                                 && (entityUuids.contains(context.player().getUUID()) || gmUuids.contains(context.player().getUUID()))) {
-                            attributesContainer.setEncounterInProgress(true);
-                            attributesContainer.setEncounter(encounter.getEncounterUUID());
-                            PlayerFrsFieldsAccessor.setAttributes(context.client().player, attributesContainer);
+                            encounterData.setEncounterInProgress(true);
+                            encounterData.setEncounter(encounter.getEncounterUUID());
                         }
 
                         FrsClient.CLIENT_ENCOUNTERS.put(encounterUUID, encounter);
@@ -57,8 +57,7 @@ public class ClientPacketHandler {
                         if (!entityUuids.contains(context.player().getUUID()) && !gmUuids.contains(context.player().getUUID()) && FrsClient.PERMISSION_LEVEL < 2) {
                             FrsClient.CLIENT_ENCOUNTERS.get(encounterUUID).endEncounter();
                             FrsAttributesContainer attributesContainer = PlayerFrsFieldsAccessor.getAttributes(context.player());
-                            attributesContainer.setEncounterInProgress(false);
-                            attributesContainer.setEncounter(null);
+                            attributesContainer.getEncounterData().dropEncounterData();
                             if (context.client().screen instanceof EncounterScreen) {
                                 ((EncounterScreen) context.client().screen).onClose();
                                 return;
@@ -82,22 +81,20 @@ public class ClientPacketHandler {
         ClientPlayNetworking.registerGlobalReceiver(EncounterStartPayloadS2C.TYPE,
                 (payload, context) -> context.client().execute(() -> {
                     FrsClient.CLIENT_ENCOUNTERS.get(payload.encounterUUID()).setInProgress(true);
-                    FrsAttributesContainer attributesContainer = PlayerFrsFieldsAccessor.getAttributes(context.player());
-                    attributesContainer.setEncounterInProgress(true);
-                    attributesContainer.setEncounter(payload.encounterUUID());
-                    PlayerFrsFieldsAccessor.setAttributes(context.player(), attributesContainer);
+                    EncounterData encounterData = PlayerFrsFieldsAccessor.getAttributes(context.player()).getEncounterData();
+                    encounterData.setEncounterInProgress(true);
+                    encounterData.setEncounter(payload.encounterUUID());
                 }));
 
         // Encounter end receiver - cleans up encounter state
         ClientPlayNetworking.registerGlobalReceiver(EncounterEndPayloadS2C.TYPE,
                 (payload, context) -> context.client().execute(() -> {
                     UUID encounterUuid = payload.encounterUUID();
-                    FrsAttributesContainer attributesContainer = PlayerFrsFieldsAccessor.getAttributes(context.player());
-                    if (attributesContainer.getEncounter() != null) {
-                        if (attributesContainer.getEncounter().equals(encounterUuid)) {
-                            attributesContainer.setEncounterInProgress(false);
-                            attributesContainer.setEncounter(null);
-                            PlayerFrsFieldsAccessor.setAttributes(context.player(), attributesContainer);
+                    EncounterData encounterData = PlayerFrsFieldsAccessor.getAttributes(context.player()).getEncounterData();
+                    if (encounterData.getEncounter() != null) {
+                        if (encounterData.getEncounter().equals(encounterUuid)) {
+                            encounterData.setEncounterInProgress(false);
+                            encounterData.setEncounter(null);
 
                             if (context.client().screen instanceof EncounterScreen) {
                                 if (((EncounterScreen) context.client().screen).getEncounterClient().getEncounterUUID().equals(encounterUuid)) {
@@ -107,7 +104,10 @@ public class ClientPacketHandler {
                         }
                     }
 
-                    FrsClient.CLIENT_ENCOUNTERS.get(encounterUuid).endEncounter();
+                    EncounterClient encounter = FrsClient.CLIENT_ENCOUNTERS.get(encounterUuid);
+                    if (encounter != null) {
+                        encounter.endEncounter();
+                    }
                     if (context.client().screen instanceof EncountersListScreen) {
                         ((EncountersListScreen) context.client().screen).addButtonsToScrollWidget();
                     }
@@ -152,6 +152,16 @@ public class ClientPacketHandler {
         ClientPlayNetworking.registerGlobalReceiver(PlayerFrsAbilitiesPayloadS2C.TYPE,
                 (payload, context) -> context.client().execute(() -> {
                     PlayerFrsFieldsAccessor.setAbilities(context.player(), payload.abilities());
+                }));
+
+        ClientPlayNetworking.registerGlobalReceiver(MovementPointsPayloadS2C.TYPE,
+                (payload, context) -> context.client().execute(() -> {
+                    PlayerFrsFieldsAccessor.getAttributes(context.player()).getEncounterData().setMovementPoints(payload.movementPoints());
+                }));
+
+        ClientPlayNetworking.registerGlobalReceiver(ActionPointsPayloadS2C.TYPE,
+                (payload, context) -> context.client().execute(() -> {
+                    PlayerFrsFieldsAccessor.getAttributes(context.player()).getEncounterData().setActions(payload.actions());
                 }));
     }
 }

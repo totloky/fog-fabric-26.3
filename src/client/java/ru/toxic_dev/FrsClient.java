@@ -22,7 +22,6 @@ import java.util.LinkedHashMap;
 import java.util.UUID;
 
 public class FrsClient implements ClientModInitializer {
-
 	public static LinkedHashMap<UUID, EncounterClient> CLIENT_ENCOUNTERS;
 	public static ClientChatManager CLIENT_CHAT_MANAGER;
 	public static int PERMISSION_LEVEL;
@@ -38,7 +37,6 @@ public class FrsClient implements ClientModInitializer {
 		subscribeWorldJoinEvent();
 		subscribeWorldDisconnectEvent();
 		registerTargetHighlight();
-		//TargetHighlightClient.init();
 		registerGui();
 		EncounterBarHud.onInitialize();
 	}
@@ -79,7 +77,6 @@ public class FrsClient implements ClientModInitializer {
 			while (keyBindingO.consumeClick()) {
 				if (client.player != null) {
 					client.setScreen(new CharacterSheetScreen());
-					//client.setScreen(new AbilitiesScreen(new ArrayList<Ability>()));
 				}
 			}
 		});
@@ -99,8 +96,8 @@ public class FrsClient implements ClientModInitializer {
 				FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(serverPlayer);
 				if (PERMISSION_LEVEL >= 2) {
 					client.setScreen(new EncountersListScreen());
-				} else if (container.isEncounterInProgress()) {
-					client.setScreen(new EncounterScreen(CLIENT_ENCOUNTERS.get(container.getEncounter())));
+				} else if (container.getEncounterData().isEncounterInProgress()) {
+					client.setScreen(new EncounterScreen(CLIENT_ENCOUNTERS.get(container.getEncounterData().getEncounter())));
 				} else {
 					System.out.println("aaa"); // TODO: Replace with user feedback
 				}

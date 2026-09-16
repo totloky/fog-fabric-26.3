@@ -13,10 +13,7 @@ import ru.toxic_dev.network.common.PacketsS2C;
 import ru.toxic_dev.network.common.sql.SQLConnection;
 import ru.toxic_dev.ttrpg.ActionTypes;
 import ru.toxic_dev.ttrpg.abilities.*;
-import ru.toxic_dev.ttrpg.attributes.BoundedStats;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
-import ru.toxic_dev.ttrpg.attributes.PlayerFrsFieldsAccessor;
-import ru.toxic_dev.ttrpg.attributes.StrictStats;
+import ru.toxic_dev.ttrpg.attributes.*;
 import ru.toxic_dev.ttrpg.encounter.EncounterServer;
 
 import java.sql.Connection;
@@ -98,8 +95,10 @@ public class EventsSubscription {
                         attributesContainer.setMana((new ManaPoolContainer(manaMap)));
                         attributesContainer.setWeight(0);
                         attributesContainer.setMaxWeight(resultSet.getInt(BoundedStats.MAX_WEIGHT.getName()));
-                        attributesContainer.setPrimaryActions(1);
-                        attributesContainer.setSecondaryActions(1);
+
+                        attributesContainer.setBlocksSpeed(5);
+                        attributesContainer.setEncounterData(new EncounterData());
+
                         PlayerFrsFieldsAccessor.setAttributes(player, attributesContainer);
                     }
                 }
@@ -163,9 +162,9 @@ public class EventsSubscription {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             FrsMain.LOGGER.info("DISCONNECT event - Thread: {}", Thread.currentThread().getName());
             ServerPlayer player = handler.getPlayer();
-            FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
-            if (container.getEncounter() != null) {
-                FrsMain.ENCOUNTER_STORAGE.get(container.getEncounter()).notifyAboutPlayerDisconnect(player);
+            EncounterData encounterData = PlayerFrsFieldsAccessor.getAttributes(player).getEncounterData();
+            if (encounterData.getEncounter() != null) {
+                FrsMain.ENCOUNTER_STORAGE.get(encounterData.getEncounter()).notifyAboutPlayerDisconnect(player);
             }
 
             try {

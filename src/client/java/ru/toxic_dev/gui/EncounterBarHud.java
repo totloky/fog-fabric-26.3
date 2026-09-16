@@ -11,7 +11,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import ru.toxic_dev.FrsClient;
 import ru.toxic_dev.ttrpg.EncounterClient;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
+import ru.toxic_dev.ttrpg.attributes.EncounterData;
 import ru.toxic_dev.ttrpg.attributes.PlayerFrsFieldsAccessor;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityTypes;
@@ -38,10 +38,10 @@ public class EncounterBarHud {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
 
-        FrsAttributesContainer attributesContainer = PlayerFrsFieldsAccessor.getAttributes(player);
-        EncounterClient encounter = FrsClient.CLIENT_ENCOUNTERS.get(attributesContainer.getEncounter());
+        EncounterData encounterData = PlayerFrsFieldsAccessor.getAttributes(player).getEncounterData();
+        EncounterClient encounter = FrsClient.CLIENT_ENCOUNTERS.get(encounterData.getEncounter());
 
-        if (encounter == null || !attributesContainer.isEncounterInProgress()) {
+        if (encounter == null || !encounterData.isEncounterInProgress()) {
             return;
         }
 

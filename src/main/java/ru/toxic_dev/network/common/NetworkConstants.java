@@ -22,6 +22,8 @@ public class NetworkConstants {
     public static final Identifier PLAYER_S2C_FRS_ABILITIES = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "player_s2c_frs_abilities");
     public static final Identifier PLAYER_S2C_FRS_STRICT_ATTRIBUTE_UPDATE = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "player_s2c_frs_strict_attribute_update");
     public static final Identifier PLAYER_S2C_FRS_BOUNDED_ATTRIBUTE_UPDATE = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "player_s2c_frs_bounded_attribute_update");
+    public static final Identifier MOVEMENT_POINTS_S2C = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "movement_points_s2c");
+    public static final Identifier ACTION_POINTS_S2C = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "action_points_s2c");
 
     // Encounter S2C (Server to Client) Zone
     public static final Identifier ENCOUNTER_S2C_CONTENT = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_s2c_content");

@@ -35,7 +35,7 @@ public class JumpReductionEffect extends MobEffect {
 
 
     private void applyJumpReduction(LivingEntity entity, int amplifier) {
-        var jumpAttribute = entity.getAttribute(Attributes.JUMP_STRENGTH);
+        AttributeInstance jumpAttribute = entity.getAttribute(Attributes.JUMP_STRENGTH);
 
         if (jumpAttribute != null) {
             jumpAttribute.removeModifier(JUMP_REDUCTION_IDENTIFIER);

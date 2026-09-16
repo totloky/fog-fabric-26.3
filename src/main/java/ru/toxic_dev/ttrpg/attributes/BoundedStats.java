@@ -5,8 +5,7 @@ public enum BoundedStats implements Stats {
     MAX_HEALTH("max_hp"),
     WEIGHT(null),
     MAX_WEIGHT("max_weight"),
-    ACTIONS_PRIMARY("actions_primary"),
-    ACTIONS_SECONDARY("actions_secondary");
+    ACTIONS("actions");
 
     private final String name;
 

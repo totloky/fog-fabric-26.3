@@ -263,11 +263,8 @@ public class CharacterSheetScreen extends Screen {
     }
 
     private void drawActionPoints(GuiGraphicsExtractor context) {
-        if (attributesContainer.getPrimaryActions() > 0) {
+        if (attributesContainer.getEncounterData().getActions() > 0) {
             context.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, width / 2 + 31, height / 2 - 77, 352, 27, 21, 20, 512, 256);
-        }
-        if (attributesContainer.getSecondaryActions() > 0) {
-            context.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, width / 2 + 37, height / 2 - 65, 375, 39, 9, 8, 512, 256);
         }
     }
 

@@ -1,8 +1,20 @@
-# Fabric Example Mod
+# Fog Roleplay System Mod
 
 ## Setup
 
 For setup instructions please see the [fabric wiki page](https://fabricmc.net/wiki/tutorial:setup) that relates to the IDE that you are using.
+
+## Installation
+
+### Prerequisites
+
+- Minecraft Fabric 26.1.2
+- Fabric Loader 0.18.6
+- PostgreSQL database server
+
+### Database Setup
+
+The mod requires a PostgreSQL database with the following tables. Execute the SQL script below to create the necessary database schema:
 
 ```sql
 CREATE TABLE players (
@@ -46,6 +58,30 @@ ON DELETE CASCADE
 );
 ```
 
+### Mod Installation
+
+1. Download the latest version of the mod (frs-{version}.jar)
+2. Place the mod file in the `mods` folder of your Minecraft server
+3. Ensure you have Fabric API installed as a dependency
+
+### Database Configuration
+
+After the first run, the mod will create a configuration file at:
+```
+config/frs_database.properties
+```
+
+Edit this file with your PostgreSQL database connection details:
+
+```properties
+# Database connection properties
+url=jdbc:postgresql://localhost:5432/your_database_name
+user=your_username
+password=your_password
+```
+
+Replace the placeholder values with your actual PostgreSQL database credentials.
+
 ## License
 
-This template is available under the CC0 license. Feel free to learn from it and incorporate it in your own projects.
+This mod is available under the CC BY 4.0 license. You are free to use it in any project with attribution to the authors (totloky - code, RestOfTheBest - art).
