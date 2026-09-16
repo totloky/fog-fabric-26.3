@@ -101,7 +101,7 @@ public class PlayerPickUpScreen extends Screen {
                 .build();
 
         buttonBack = Button.builder(Component.literal(""), button -> {
-                    minecraft.setScreen(new EncounterScreen(encounterClient));
+                    minecraft.setScreenAndShow(new EncounterScreen(encounterClient));
                 })
                 .bounds(width / 2 - 153, height / 2 - 121, 32, 32)
                 .build();

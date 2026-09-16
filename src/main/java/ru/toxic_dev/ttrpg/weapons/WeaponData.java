@@ -253,22 +253,16 @@ public class WeaponData {
                     (buf, weapon) -> {
                         buf.writeUtf(weapon.weaponFormula);
                         buf.writeFloat(weapon.weaponRange);
-                        buf.writeCollection(weapon.weaponDamageTypes, (b, type) -> b.writeUtf(type.name()));
+                        DamageTypes.LIST_STREAM_CODEC.encode(buf, weapon.weaponDamageTypes);
                         buf.writeUtf(weapon.weaponType.name());
-                        buf.writeCollection(weapon.weaponsTraits, (b, trait) -> b.writeUtf(trait.name()));
+                        WeaponsTraits.LIST_STREAM_CODEC.encode(buf, weapon.weaponsTraits);
                     },
                     buf -> {
                         String formula = buf.readUtf();
                         float range = buf.readFloat();
-                        List<DamageTypes> damageTypes = buf.readCollection(
-                                ArrayList::new,
-                                b -> DamageTypes.valueOf(b.readUtf())
-                        );
+                        List<DamageTypes> damageTypes = DamageTypes.LIST_STREAM_CODEC.decode(buf);
                         WeaponsTypes type = WeaponsTypes.valueOf(buf.readUtf());
-                        List<WeaponsTraits> traits = buf.readCollection(
-                                ArrayList::new,
-                                b -> WeaponsTraits.valueOf(b.readUtf())
-                        );
+                        List<WeaponsTraits> traits = WeaponsTraits.LIST_STREAM_CODEC.decode(buf);
                         return new WeaponData(formula, range, damageTypes, type, traits);
                     }
             );

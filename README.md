@@ -8,8 +8,8 @@ For setup instructions please see the [fabric wiki page](https://fabricmc.net/wi
 
 ### Prerequisites
 
-- Minecraft Fabric 26.1.2
-- Fabric Loader 0.18.6
+- Minecraft Fabric 26.3
+- Fabric Loader 0.19.5
 - PostgreSQL database server
 
 ### Database Setup

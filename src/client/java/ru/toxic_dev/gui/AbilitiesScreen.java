@@ -58,7 +58,7 @@ public class AbilitiesScreen extends Screen {
                 .build();
 
         buttonBack = Button.builder(Component.literal(""), button -> {
-                    minecraft.setScreen(new CharacterSheetScreen());
+                    minecraft.setScreenAndShow(new CharacterSheetScreen());
                 })
                 .bounds(width / 2 - 153, height / 2 - 121, 32, 32)
                 .build();

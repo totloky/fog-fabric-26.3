@@ -42,7 +42,7 @@ public class EncountersListScreen extends Screen {
     protected void init() {
         buttonSelect = Button.builder(Component.literal(""), button -> {
                     if (selectedEncounters.size() == 1) {
-                        minecraft.setScreen(new EncounterScreen(selectedEncounters.values().iterator().next()));
+                        minecraft.setScreenAndShow(new EncounterScreen(selectedEncounters.values().iterator().next()));
                     } else if (selectedEncounters.size() > 1) {
                         if (minecraft.player != null) {
                             minecraft.player.sendOverlayMessage(

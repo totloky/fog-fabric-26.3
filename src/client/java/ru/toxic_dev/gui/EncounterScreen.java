@@ -92,7 +92,7 @@ public class EncounterScreen extends Screen {
                 .build();
 
         buttonBack = Button.builder(Component.literal(""), button -> {
-                    minecraft.setScreen(new EncountersListScreen());
+                    minecraft.setScreenAndShow(new EncountersListScreen());
                 })
                 .bounds(width / 2 - 153, height / 2 - 121, 32, 32)
                 .build();
@@ -317,7 +317,7 @@ public class EncounterScreen extends Screen {
         if (isPlayerGM) {
             int addButtonY = scrollableWidget.getY() + (encounterEntityImages != null ? encounterEntityImages.size() * 26 + 1 : 1);
             FrsScrollableButtonWidget addButton = FrsScrollableButtonWidget.builder(Component.literal(""), button -> {
-                        if (isPlayerGM) this.minecraft.setScreen(new PlayerPickUpScreen(this.encounterClient));
+                        if (isPlayerGM) this.minecraft.setScreenAndShow(new PlayerPickUpScreen(this.encounterClient));
                     })
                     .dimensions(scrollableWidget.getX() + 1, addButtonY, 217, 24)
                     .texture(BACKGROUND)

@@ -98,6 +98,6 @@ public class DialogScreen extends Screen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().setScreen(previousScreen);
+        Minecraft.getInstance().setScreenAndShow(previousScreen);
     }
 }

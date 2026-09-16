@@ -81,7 +81,7 @@ public class CharacterSheetScreen extends Screen {
 
         buttonAbilitiesBook = Button.builder(Component.literal(""), button -> {
                     ArrayList<Ability> abilities = PlayerFrsFieldsAccessor.getAbilities(player);
-                    this.minecraft.setScreen(new AbilitiesScreen(abilities));
+                    this.minecraft.setScreenAndShow(new AbilitiesScreen(abilities));
                 })
                 .bounds(width / 2 + 17, height / 2 + 65, 101, 32)
                 .build();

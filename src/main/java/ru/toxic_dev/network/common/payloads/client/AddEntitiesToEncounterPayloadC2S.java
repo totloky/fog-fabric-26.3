@@ -1,6 +1,8 @@
 package ru.toxic_dev.network.common.payloads.client;
 
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import ru.toxic_dev.network.common.NetworkConstants;
@@ -22,12 +24,13 @@ public record AddEntitiesToEncounterPayloadC2S(UUID encounterUUID, List<UUID> en
     public static final StreamCodec<RegistryFriendlyByteBuf, AddEntitiesToEncounterPayloadC2S> STREAM_CODEC =
             StreamCodec.of(
                     (buf, payload) -> {
-                        buf.writeUUID(payload.encounterUUID());
-                        buf.writeCollection(payload.entityUuidsList(), (buffer, uuid) -> buffer.writeUUID(uuid));
+                        UUIDUtil.STREAM_CODEC.encode(buf, payload.encounterUUID());
+                        UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list())
+                                .encode(buf, payload.entityUuidsList());
                     },
                     buf -> new AddEntitiesToEncounterPayloadC2S(
-                            buf.readUUID(),
-                            buf.readList(buffer -> buffer.readUUID())
+                            UUIDUtil.STREAM_CODEC.decode(buf),
+                            UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf)
                     )
             );
 

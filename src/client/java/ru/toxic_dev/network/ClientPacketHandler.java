@@ -50,16 +50,16 @@ public class ClientPacketHandler {
 
                         FrsClient.CLIENT_ENCOUNTERS.put(encounterUUID, encounter);
 
-                        if (context.client().screen instanceof EncountersListScreen) {
-                            ((EncountersListScreen) context.client().screen).addButtonsToScrollWidget();
+                        if (context.client().gui.screen() instanceof EncountersListScreen) {
+                            ((EncountersListScreen) context.client().gui.screen()).addButtonsToScrollWidget();
                         }
                     } else {
                         if (!entityUuids.contains(context.player().getUUID()) && !gmUuids.contains(context.player().getUUID()) && FrsClient.PERMISSION_LEVEL < 2) {
                             FrsClient.CLIENT_ENCOUNTERS.get(encounterUUID).endEncounter();
                             FrsAttributesContainer attributesContainer = PlayerFrsFieldsAccessor.getAttributes(context.player());
                             attributesContainer.getEncounterData().dropEncounterData();
-                            if (context.client().screen instanceof EncounterScreen) {
-                                ((EncounterScreen) context.client().screen).onClose();
+                            if (context.client().gui.screen() instanceof EncounterScreen) {
+                                ((EncounterScreen) context.client().gui.screen()).onClose();
                                 return;
                             }
                         }
@@ -72,8 +72,8 @@ public class ClientPacketHandler {
                 (payload, context) -> context.client().execute(() -> {
                     ArrayList<EncounterEntityImage> entityImages = (ArrayList<EncounterEntityImage>) payload.entityImages();
 
-                    if (context.client().screen instanceof PlayerPickUpScreen) {
-                        ((PlayerPickUpScreen) context.client().screen).fillEntityList(entityImages);
+                    if (context.client().gui.screen() instanceof PlayerPickUpScreen) {
+                        ((PlayerPickUpScreen) context.client().gui.screen()).fillEntityList(entityImages);
                     }
                 }));
 
@@ -96,9 +96,9 @@ public class ClientPacketHandler {
                             encounterData.setEncounterInProgress(false);
                             encounterData.setEncounter(null);
 
-                            if (context.client().screen instanceof EncounterScreen) {
-                                if (((EncounterScreen) context.client().screen).getEncounterClient().getEncounterUUID().equals(encounterUuid)) {
-                                    context.client().screen.onClose();
+                            if (context.client().gui.screen() instanceof EncounterScreen) {
+                                if (((EncounterScreen) context.client().gui.screen()).getEncounterClient().getEncounterUUID().equals(encounterUuid)) {
+                                    context.client().gui.screen().onClose();
                                 }
                             }
                         }
@@ -108,8 +108,8 @@ public class ClientPacketHandler {
                     if (encounter != null) {
                         encounter.endEncounter();
                     }
-                    if (context.client().screen instanceof EncountersListScreen) {
-                        ((EncountersListScreen) context.client().screen).addButtonsToScrollWidget();
+                    if (context.client().gui.screen() instanceof EncountersListScreen) {
+                        ((EncountersListScreen) context.client().gui.screen()).addButtonsToScrollWidget();
                     }
                 }));
 

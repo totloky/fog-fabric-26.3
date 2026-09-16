@@ -6,8 +6,8 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.KeyMapping;
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
-import org.lwjgl.glfw.GLFW;
 import ru.toxic_dev.chat.ClientChatManager;
 import ru.toxic_dev.chat.enums.ChatChannels;
 import ru.toxic_dev.chat.enums.ChatVolumes;
@@ -25,6 +25,9 @@ public class FrsClient implements ClientModInitializer {
 	public static LinkedHashMap<UUID, EncounterClient> CLIENT_ENCOUNTERS;
 	public static ClientChatManager CLIENT_CHAT_MANAGER;
 	public static int PERMISSION_LEVEL;
+/*	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(
+			Identifier.fromNamespaceAndPath(FrsMain.MOD_ID, "KEYBOARD") // namespace:modid, path:category
+	);*/
 	private static KeyMapping keyBindingO;
 	private static KeyMapping keyBindingB;
 
@@ -68,23 +71,23 @@ public class FrsClient implements ClientModInitializer {
 	private void registerGui() {
 		keyBindingO = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.frs.characterSheet",
-				InputConstants.Type.KEYSYM,
-				GLFW.GLFW_KEY_O,
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_B,
 				KeyMapping.Category.GAMEPLAY
 		));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (keyBindingO.consumeClick()) {
 				if (client.player != null) {
-					client.setScreen(new CharacterSheetScreen());
+					client.setScreenAndShow(new CharacterSheetScreen());
 				}
 			}
 		});
 
 		keyBindingB = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.frs.encounter",
-				InputConstants.Type.KEYSYM,
-				GLFW.GLFW_KEY_B,
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_B,
 				KeyMapping.Category.GAMEPLAY
 		));
 
@@ -95,9 +98,9 @@ public class FrsClient implements ClientModInitializer {
 
 				FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(serverPlayer);
 				if (PERMISSION_LEVEL >= 2) {
-					client.setScreen(new EncountersListScreen());
+					client.setScreenAndShow(new EncountersListScreen());
 				} else if (container.getEncounterData().isEncounterInProgress()) {
-					client.setScreen(new EncounterScreen(CLIENT_ENCOUNTERS.get(container.getEncounterData().getEncounter())));
+					client.setScreenAndShow(new EncounterScreen(CLIENT_ENCOUNTERS.get(container.getEncounterData().getEncounter())));
 				} else {
 					System.out.println("aaa"); // TODO: Replace with user feedback
 				}
