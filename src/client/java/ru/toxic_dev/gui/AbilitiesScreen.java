@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import org.jspecify.annotations.NonNull;
+import ru.toxic_dev.FrsClient;
 import ru.toxic_dev.gui.enums.Icons;
 import ru.toxic_dev.gui.enums.ButtonSizes;
 import ru.toxic_dev.gui.utils.GuiUtils;
@@ -64,8 +65,8 @@ public class AbilitiesScreen extends Screen {
                 .build();
 
         buttonSelect = Button.builder(Component.literal(""), button -> {
-                    if (minecraft.player.getMainHandItem() != null || abilityButtonSelector.selectedAbility != null) {
-                        PacketsC2S.loadAbilityC2S(abilityButtonSelector.selectedAbility);
+                    if (abilityButtonSelector.selectedAbility != null) {
+                        FrsClient.SELECTED_ABILITY = abilityButtonSelector.selectedAbility;
                     }
                 })
                 .bounds(width / 2 - 118, height / 2 + 74, 236, 32)

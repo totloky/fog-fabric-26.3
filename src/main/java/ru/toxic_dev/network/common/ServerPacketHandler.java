@@ -260,7 +260,7 @@ public class ServerPacketHandler {
         //Ability usage
         ServerPlayNetworking.registerGlobalReceiver(AbilityUsagePayloadC2S.TYPE,
                 (payload, context) -> {
-                    handleAbilityUsage(context.server(), context.player(), payload.ability(), null);
+                    handleAbilityUsage(context.server(), context.player(), payload.ability());
                 });
 
         //Ability targeted usage
@@ -317,6 +317,10 @@ public class ServerPacketHandler {
         } else {
             player.sendSystemMessage(Component.translatable("frs.text.action.denied").withStyle(ChatFormatting.RED));
         }
+    }
+
+    public static void handleAbilityUsage(MinecraftServer server, ServerPlayer player, Ability ability) {
+        handleAbilityUsage(server, player, ability, null);
     }
 
     public static void handleAbilityUsage(MinecraftServer server, ServerPlayer player, ItemStack stack) {

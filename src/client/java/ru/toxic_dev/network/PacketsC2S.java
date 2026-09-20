@@ -166,13 +166,13 @@ public class PacketsC2S {
         ClientPlayNetworking.send(payload);
     }
 
-    public static void abilityInteractionC2S(ItemStack stack) {
-        ItemStackAbilityPayloadC2S payload = new ItemStackAbilityPayloadC2S(stack);
+    public static void abilityInteractionC2S(Ability ability) {
+        AbilityUsagePayloadC2S payload = new AbilityUsagePayloadC2S(ability);
         ClientPlayNetworking.send(payload);
     }
 
-    public static void abilityTargetedInteractionC2S(ItemStack stack, Entity target) {
-        ItemStackTargetedAbilityPayloadC2S payload = new ItemStackTargetedAbilityPayloadC2S(stack, target.getUUID());
+    public static void abilityTargetedInteractionC2S(Ability ability, Entity target) {
+        TargetedAbilityUsagePayloadC2S payload = new TargetedAbilityUsagePayloadC2S(ability, target.getUUID());
         ClientPlayNetworking.send(payload);
     }
 

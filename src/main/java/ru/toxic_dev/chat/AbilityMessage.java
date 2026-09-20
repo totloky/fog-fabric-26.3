@@ -25,8 +25,8 @@ public class AbilityMessage implements Message {
         this.targetName = Optional.ofNullable(targetName != null ? targetName.copy().withStyle(ChatFormatting.GREEN) : null);
         this.chatVolume = chatVolume;
         this.chatChannel = chatChannels;
-        this.result = this.targetName.map(mTargetName -> Component.translatable("frs.text.roll.ability_targeted_roll_message", this.player,  abilityName, rollResultMessage).withStyle(ChatFormatting.GOLD))
-                .orElseGet(() -> Component.translatable("frs.text.roll.ability_roll_message", "", this.player, abilityName, rollResultMessage).withStyle(ChatFormatting.GOLD));
+        this.result = this.targetName.map(mTargetName -> Component.translatable("frs.text.roll.ability_targeted_roll_message", this.player, abilityName, mTargetName, rollResultMessage).withStyle(ChatFormatting.GOLD))
+                .orElseGet(() -> Component.translatable("frs.text.roll.ability_roll_message", this.player, abilityName, rollResultMessage).withStyle(ChatFormatting.GOLD));
     }
 
     @Override

@@ -22,8 +22,8 @@
   "frs.text.roll.roll_message": "[DICE] %1$s: %2$s",
   "frs.text.roll.weapon_roll_message": "[WEAPON] %1$s %2$s using %3$s %4$s",
   "frs.text.roll.weapon_targeted_roll_message": "[WEAPON] %1$s %2$s %3$s using %4$s %5$s",
-  "frs.text.roll.ability_roll_message": "[ABILITY] %1$s %2$s using %3$s %4$s",
-  "frs.text.roll.ability_targeted_roll_message": "[ABILITY] %1$s %2$s %3$s using %4$s %5$s",
+  "frs.text.roll.ability_roll_message": "[ABILITY] %1$s casts %2$s %3$s",
+  "frs.text.roll.ability_targeted_roll_message": "[ABILITY] %1$s casts %2$s on %3$s %4$s",
 
   "frs.text.action.attack": "attacks",
   "frs.text.action.heal": "heals",
