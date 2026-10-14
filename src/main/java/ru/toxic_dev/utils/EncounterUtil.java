@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
 import ru.toxic_dev.ttrpg.attributes.EncounterData;
-import ru.toxic_dev.ttrpg.attributes.PlayerFrsFieldsAccessor;
+import ru.toxic_dev.utils.accessors.PlayerFieldsAccessorUtil;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -37,7 +37,7 @@ public class EncounterUtil {
 
         List<Entity> filteredPlayers = nearbyPlayers.stream()
                 .filter(p -> {
-                    EncounterData encounterData = PlayerFrsFieldsAccessor.getAttributes(p).getEncounterData();
+                    EncounterData encounterData = PlayerFieldsAccessorUtil.getAttributes(p).getEncounterData();
                     return encounterData.getEncounter() == null;
                 })
                 .collect(Collectors.toList());

@@ -29,6 +29,10 @@
   "frs.text.action.heal": "heals",
   "frs.text.action.denied": "You don't have the appropriate action points or it's not your turn",
 
+  "frs.creativeTab.gm_tools": "GM Tools",
+  "item.frs.npc_tuning_stick": "Npc tuning stick",
+  "item.frs.gm_saddle": "GM Saddle",
+
   "effect.frs.jump_reduction": "Jump reduction",
 
   "item.frs.weight.info": "Weight: %1$s"

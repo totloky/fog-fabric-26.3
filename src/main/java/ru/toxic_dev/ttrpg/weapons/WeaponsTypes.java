@@ -16,132 +16,154 @@ import com.mojang.serialization.Codec;
 public enum WeaponsTypes {
     UNARMED(
             new WeaponsTraits[]{WeaponsTraits.FINESSE},
+            "1d20",
             "1d6",
             new DamageTypes[]{DamageTypes.CRUSHING},
             1.0f
     ),
     KNUCKLES(
             new WeaponsTraits[]{WeaponsTraits.FREE_HAND, WeaponsTraits.CONCEALABLE, WeaponsTraits.MOMENTUM},
+            "1d20",
             "2d6",
             new DamageTypes[]{DamageTypes.CRUSHING},
             1.0f
     ),
     CLUB(
             new WeaponsTraits[]{WeaponsTraits.BRUTAL},
+            "1d20",
             "2d6",
             new DamageTypes[]{DamageTypes.CRUSHING},
             1.0f
     ),
     DAGGER(
             new WeaponsTraits[]{WeaponsTraits.FINESSE, WeaponsTraits.THROWN, WeaponsTraits.CONCEALABLE},
+            "1d20",
             "2d6",
             new DamageTypes[]{DamageTypes.CUTTING, DamageTypes.PRICKING},
             10.0f
     ),
     ONE_HANDED_HATCHET(
             new WeaponsTraits[]{WeaponsTraits.THROWN, WeaponsTraits.MOMENTUM},
+            "1d20",
             "2d6",
             new DamageTypes[]{DamageTypes.CUTTING},
             1.0f
     ),
     QUARTERSTAFF(
             new WeaponsTraits[]{WeaponsTraits.BASTARD, WeaponsTraits.REACH},
+            "1d20",
             "3d6",
             new DamageTypes[]{DamageTypes.CRUSHING},
             2.0f
     ),
     SPEAR(
             new WeaponsTraits[]{WeaponsTraits.BASTARD, WeaponsTraits.THROWN},
+            "1d20",
             "3d6",
             new DamageTypes[]{DamageTypes.PRICKING},
             1.0f
     ),
     BASTARD_SWORD(
             new WeaponsTraits[]{WeaponsTraits.BRUTAL, WeaponsTraits.PARRYING},
+            "1d20",
             "3d6",
             new DamageTypes[]{DamageTypes.CUTTING, DamageTypes.PRICKING},
             1.0f
     ),
     FLAIL(
             new WeaponsTraits[]{WeaponsTraits.MOMENTUM, WeaponsTraits.REACH},
+            "1d20",
             "4d6",
             new DamageTypes[]{DamageTypes.CRUSHING, DamageTypes.PRICKING},
             2.0f
     ),
     RAPIER(
             new WeaponsTraits[]{WeaponsTraits.FINESSE, WeaponsTraits.PARRYING},
+            "1d20",
             "4d6",
             new DamageTypes[]{DamageTypes.CUTTING, DamageTypes.PRICKING},
             1.0f
     ),
     HAND_AND_A_HALF_SWORD(
             new WeaponsTraits[]{WeaponsTraits.BASTARD, WeaponsTraits.PARRYING},
+            "1d20",
             "4d6",
             new DamageTypes[]{DamageTypes.CUTTING, DamageTypes.PRICKING},
             1.0f
     ),
     BATTLE_AXE(
             new WeaponsTraits[]{WeaponsTraits.BASTARD, WeaponsTraits.BRUTAL},
+            "1d20",
             "4d6",
             new DamageTypes[]{DamageTypes.CUTTING},
             1.0f
     ),
     WAR_HAMMER(
             new WeaponsTraits[]{WeaponsTraits.HEAVY, WeaponsTraits.TWO_HANDED, WeaponsTraits.MOMENTUM},
+            "1d20",
             "6d6",
             new DamageTypes[]{DamageTypes.CRUSHING},
             1.0f
     ),
     HALBERD(
             new WeaponsTraits[]{WeaponsTraits.HEAVY, WeaponsTraits.TWO_HANDED, WeaponsTraits.BRUTAL},
+            "1d20",
             "6d6",
             new DamageTypes[]{DamageTypes.CUTTING, DamageTypes.PRICKING},
             1.0f
     ),
     TWO_HANDED_SWORD(
             new WeaponsTraits[]{WeaponsTraits.HEAVY, WeaponsTraits.TWO_HANDED, WeaponsTraits.PARRYING},
+            "1d20",
             "6d6",
             new DamageTypes[]{DamageTypes.CUTTING, DamageTypes.PRICKING},
             1.0f
     ),
     SIEGE_SPEAR(
             new WeaponsTraits[]{WeaponsTraits.HEAVY, WeaponsTraits.TWO_HANDED, WeaponsTraits.REACH},
+            "1d20",
             "6d6",
             new DamageTypes[]{DamageTypes.PRICKING},
             2.0f
     ),
     SLING(
             new WeaponsTraits[]{WeaponsTraits.TENSION, WeaponsTraits.CONCEALABLE},
+            "1d20",
             "2d6",
             new DamageTypes[]{DamageTypes.CRUSHING, DamageTypes.PRICKING},
             30.0f
     ),
     SHORTBOW(
             new WeaponsTraits[]{WeaponsTraits.TENSION, WeaponsTraits.TWO_HANDED},
+            "1d20",
             "3d6",
             new DamageTypes[]{DamageTypes.PRICKING},
             30.0f
     ),
     PISTOL(
             new WeaponsTraits[]{WeaponsTraits.RECOIL, WeaponsTraits.RELOAD, WeaponsTraits.BRUTAL},
+            "1d20",
             "4d6",
             new DamageTypes[]{DamageTypes.PRICKING},
             30.0f
     ),
     LONGBOW(
             new WeaponsTraits[]{WeaponsTraits.TENSION, WeaponsTraits.TWO_HANDED},
+            "1d20",
             "4d6",
             new DamageTypes[]{DamageTypes.PRICKING},
             30.0f
     ),
     CROSSBOW(
             new WeaponsTraits[]{WeaponsTraits.HEAVY, WeaponsTraits.RELOAD, WeaponsTraits.TWO_HANDED},
+            "1d20",
             "4d6",
             new DamageTypes[]{DamageTypes.PRICKING},
             30.0f
     ),
     ARQUEBUS(
             new WeaponsTraits[]{WeaponsTraits.HEAVY, WeaponsTraits.RECOIL, WeaponsTraits.RELOAD, WeaponsTraits.TWO_HANDED, WeaponsTraits.BRUTAL},
+            "1d20",
             "6d6",
             new DamageTypes[]{DamageTypes.PRICKING},
             30.0f
@@ -177,10 +199,16 @@ public enum WeaponsTypes {
     private final List<WeaponsTraits> defaultTraits;
 
     /**
+     * The default attack formula for this weapon type.
+     * Example: "1d20", "1d20+2"
+     */
+    private final String defaultAttackFormula;
+
+    /**
      * The default damage formula for this weapon type.
      * Example: "1d6", "2d4+3", "1d8+2"
      */
-    private final String defaultFormula;
+    private final String defaultDamageFormula;
 
     /**
      * The default damage type for this weapon.
@@ -196,13 +224,15 @@ public enum WeaponsTypes {
      * Private constructor for creating weapon enum constants with default properties.
      *
      * @param traits The default traits for this weapon type
-     * @param defaultFormula The default damage formula
+     * @param defaultAttackFormula The default attack formula
+     * @param defaultDamageFormula The default damage formula
      * @param defaultDamageTypes The default damage type
      * @param defaultRange The default attack range
      */
-    WeaponsTypes(WeaponsTraits[] traits, String defaultFormula, DamageTypes[] defaultDamageTypes, float defaultRange) {
+    WeaponsTypes(WeaponsTraits[] traits, String defaultAttackFormula, String defaultDamageFormula, DamageTypes[] defaultDamageTypes, float defaultRange) {
         this.defaultTraits = List.of(traits);
-        this.defaultFormula = defaultFormula;
+        this.defaultAttackFormula = defaultAttackFormula;
+        this.defaultDamageFormula = defaultDamageFormula;
         this.defaultDamageTypes = List.of(defaultDamageTypes);
         this.defaultRange = defaultRange;
     }
@@ -226,12 +256,21 @@ public enum WeaponsTypes {
     }
 
     /**
+     * Returns the default attack formula for this weapon type.
+     *
+     * @return The formula string (e.g., "1d20", "1d20+2")
+     */
+    public String getDefaultAttackFormula() {
+        return defaultAttackFormula;
+    }
+
+    /**
      * Returns the default damage formula for this weapon type.
      *
      * @return The formula string (e.g., "1d6", "2d6+3")
      */
-    public String getDefaultFormula() {
-        return defaultFormula;
+    public String getDefaultDamageFormula() {
+        return defaultDamageFormula;
     }
 
     /**

@@ -29,6 +29,10 @@
   "frs.text.action.heal": "лечит",
   "frs.text.action.denied": "У вас нет подходящих очков действий или сейчас не ваш ход",
 
+  "frs.creativeTab.gm_tools": "Инструменты Гейммастера",
+  "item.frs.npc_tuning_stick": "Палочка настройки npc",
+  "item.frs.gm_saddle": "Седло ГМа",
+
   "effect.frs.jump_reduction": "Тяжеловесность",
 
   "item.frs.weight.info": "Вес: %1$s"

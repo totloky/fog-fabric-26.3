@@ -1,7 +1,6 @@
 package ru.toxic_dev.events_sub;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -9,12 +8,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import ru.toxic_dev.FrsMain;
+import ru.toxic_dev.chat.ListenerCache;
 import ru.toxic_dev.network.common.PacketsS2C;
 import ru.toxic_dev.network.common.sql.SQLConnection;
 import ru.toxic_dev.ttrpg.ActionTypes;
 import ru.toxic_dev.ttrpg.abilities.*;
 import ru.toxic_dev.ttrpg.attributes.*;
 import ru.toxic_dev.ttrpg.encounter.EncounterServer;
+import ru.toxic_dev.utils.accessors.PlayerFieldsAccessorUtil;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -22,8 +23,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.List;
-import java.util.UUID;
 
 /**
  * Handles event subscriptions for player join, disconnect, and respawn events.
@@ -49,9 +48,9 @@ public class EventsSubscription {
      */
     public static void subscribeJoinEvent() {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            FrsMain.LOGGER.info("JOIN event - Thread: {}", Thread.currentThread().getName());
             ServerPlayer player = handler.getPlayer();
-            
+
+            ListenerCache.invalidate();
             // Handle encounter reconnection for all active encounters
             for (EncounterServer encounter : FrsMain.ENCOUNTER_STORAGE.values()) {
                 boolean isEncounterPlayer = encounter.getEncounterEntitiesImages().stream()
@@ -71,7 +70,7 @@ public class EventsSubscription {
             }
 
             // Get player attributes from database
-            FrsAttributesContainer attributesContainer = PlayerFrsFieldsAccessor.getAttributes(player);
+            AttributesContainer attributesContainer = PlayerFieldsAccessorUtil.getAttributes(player);
             try {
                 Connection connection = SQLConnection.getConnection();
                 PreparedStatement preparedStatement_stats = connection.prepareStatement(
@@ -99,7 +98,7 @@ public class EventsSubscription {
                         attributesContainer.setBlocksSpeed(5);
                         attributesContainer.setEncounterData(new EncounterData());
 
-                        PlayerFrsFieldsAccessor.setAttributes(player, attributesContainer);
+                        PlayerFieldsAccessorUtil.setAttributes(player, attributesContainer);
                     }
                 }
                 preparedStatement_stats.close();
@@ -143,7 +142,7 @@ public class EventsSubscription {
             } catch (SQLException e) {
                 e.printStackTrace();
             }
-            PlayerFrsFieldsAccessor.setAbilities(player, abilities);
+            PlayerFieldsAccessorUtil.setAbilities(player, abilities);
 
             SQLConnection.closeConnection();
 
@@ -160,9 +159,11 @@ public class EventsSubscription {
      */
     public static void subscribeDisconnectEvent() {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            FrsMain.LOGGER.info("DISCONNECT event - Thread: {}", Thread.currentThread().getName());
             ServerPlayer player = handler.getPlayer();
-            EncounterData encounterData = PlayerFrsFieldsAccessor.getAttributes(player).getEncounterData();
+
+            ListenerCache.invalidate();
+
+            EncounterData encounterData = PlayerFieldsAccessorUtil.getAttributes(player).getEncounterData();
             if (encounterData.getEncounter() != null) {
                 FrsMain.ENCOUNTER_STORAGE.get(encounterData.getEncounter()).notifyAboutPlayerDisconnect(player);
             }
@@ -186,8 +187,9 @@ public class EventsSubscription {
 
     public static void subscribeRespawnEvent() {
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
-            FrsAttributesContainer attributesContainer = PlayerFrsFieldsAccessor.getAttributes(oldPlayer);
-            PlayerFrsFieldsAccessor.setAttributes(newPlayer, attributesContainer);
+            ListenerCache.invalidate();
+            AttributesContainer attributesContainer = PlayerFieldsAccessorUtil.getAttributes(oldPlayer);
+            PlayerFieldsAccessorUtil.setAttributes(newPlayer, attributesContainer);
             PacketsS2C.sendPlayerContainer(attributesContainer, newPlayer);
         });
     }

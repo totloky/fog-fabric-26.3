@@ -11,6 +11,10 @@ import ru.toxic_dev.ttrpg.ActionTypes;
 
 import java.util.ArrayList;
 
+/**
+ * Represents a magical or special ability that can be used by entities.
+ * Contains ability properties such as name, target shape, formula, range, cooldown, and cost.
+ */
 public class Ability {
     private String name;
     private AbilityShape abilityTarget;
@@ -23,6 +27,19 @@ public class Ability {
     private AbilitiesTypes type;
     private AbilityCost cost;
 
+    /**
+     * Constructs an Ability with the specified properties.
+     *
+     * @param name the ability name
+     * @param abilityTarget the target shape (directed, area, etc.)
+     * @param actionType the action type required to use this ability
+     * @param formula the damage/effect formula
+     * @param range the ability range
+     * @param cooldown the cooldown duration
+     * @param radius the effect radius
+     * @param type the ability type
+     * @param cost the mana or resource cost
+     */
     @JsonCreator
     public Ability(
             @JsonProperty("name") String name,
@@ -45,46 +62,102 @@ public class Ability {
         this.cost = cost;
     }
 
+    /**
+     * Returns the target shape of this ability.
+     *
+     * @return the AbilityShape
+     */
     public AbilityShape abilityTarget() {
         return abilityTarget;
     }
 
+    /**
+     * Returns the range of this ability.
+     *
+     * @return the range in blocks
+     */
     public float range() {
         return range;
     }
 
+    /**
+     * Returns the cooldown duration of this ability.
+     *
+     * @return the cooldown duration
+     */
     public float cooldown() {
         return cooldown;
     }
 
+    /**
+     * Returns the effect radius of this ability.
+     *
+     * @return the radius in blocks
+     */
     public float radius() {
         return radius;
     }
 
+    /**
+     * Returns the name of this ability.
+     *
+     * @return the ability name
+     */
     public String name() {
         return name;
     }
 
+    /**
+     * Returns the formula for calculating damage or effects.
+     *
+     * @return the formula string
+     */
     public String formula() {
         return formula;
     }
 
+    /**
+     * Returns the action type required to use this ability.
+     *
+     * @return the ActionTypes
+     */
     public ActionTypes actionType() {
         return actionType;
     }
 
+    /**
+     * Returns the type classification of this ability.
+     *
+     * @return the AbilitiesTypes
+     */
     public AbilitiesTypes type() {
         return type;
     }
 
+    /**
+     * Returns the cost of using this ability.
+     *
+     * @return the AbilityCost
+     */
     public AbilityCost cost() {
         return cost;
     }
 
+    /**
+     * Sets the action type for this ability.
+     *
+     * @param actionType the new ActionTypes
+     */
     public void setActionType(ActionTypes actionType) {
         this.actionType = actionType;
     }
 
+    /**
+     * Checks if this ability is equal to another object.
+     *
+     * @param o the object to compare
+     * @return true if equal, false otherwise
+     */
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -98,6 +171,9 @@ public class Ability {
                 && formula.equals(other.formula);
     }
 
+    /**
+     * StreamCodec for serializing Ability objects to/from byte buffers.
+     */
     public static final StreamCodec<FriendlyByteBuf, Ability> ABILITY_CODEC =
             StreamCodec.of(
                     (buf, ability) -> {
@@ -125,12 +201,18 @@ public class Ability {
 
             );
 
+    /**
+     * StreamCodec for serializing lists of Ability objects.
+     */
     public static final StreamCodec<FriendlyByteBuf, ArrayList<Ability>> ABILITY_LIST_CODEC =
             ByteBufCodecs.collection(
                     ArrayList::new,
                     Ability.ABILITY_CODEC
             );
 
+    /**
+     * Codec for JSON serialization/deserialization of Ability objects.
+     */
     public static final Codec<Ability> CODEC = RecordCodecBuilder.create(builder ->
             builder.group(
                     Codec.STRING.fieldOf("name").forGetter(Ability::name),

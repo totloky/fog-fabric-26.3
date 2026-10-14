@@ -5,20 +5,43 @@ import net.minecraft.network.codec.StreamCodec;
 
 import java.util.EnumMap;
 
+/**
+ * Container for mana pools across different magic types.
+ * Manages separate ManaContainer instances for each MagicTypes.
+ */
 public class ManaPoolContainer {
     private EnumMap<MagicTypes, ManaContainer> manaMap =  new EnumMap<>(MagicTypes.class);
 
+    /**
+     * Constructs a ManaPoolContainer with empty mana pools.
+     */
     public ManaPoolContainer() {
     }
 
+    /**
+     * Constructs a ManaPoolContainer with the specified mana map.
+     *
+     * @param manaMap the mana map by magic type
+     */
     public ManaPoolContainer(EnumMap<MagicTypes, ManaContainer> manaMap) {
         this.manaMap = manaMap;
     }
 
+    /**
+     * Returns the mana map containing all mana pools.
+     *
+     * @return the mana map
+     */
     public EnumMap<MagicTypes, ManaContainer> getManaMap() {
         return manaMap;
     }
 
+    /**
+     * Returns the mana container for a specific magic type.
+     *
+     * @param manaType the magic type to retrieve
+     * @return the ManaContainer, or null if not found
+     */
     public ManaContainer getSpecifiedMana(MagicTypes manaType) {
         for (MagicTypes magicType : MagicTypes.values()) {
             if (magicType.equals(manaType)) {
@@ -28,6 +51,12 @@ public class ManaPoolContainer {
         return null;
     }
 
+    /**
+     * Sets the mana container for a specific magic type.
+     *
+     * @param manaType the magic type to set
+     * @param manaContainer the mana container to assign
+     */
     public void setSpecifiedMana(MagicTypes manaType, ManaContainer manaContainer) {
         for (MagicTypes magicType : MagicTypes.values()) {
             if (magicType.equals(manaType)) {
@@ -36,6 +65,9 @@ public class ManaPoolContainer {
         }
     }
 
+    /**
+     * StreamCodec for network transmission of ManaPoolContainer.
+     */
     public static final StreamCodec<FriendlyByteBuf, ManaPoolContainer> STREAM_CODEC =
             StreamCodec.of(
                     (buf, container) -> {

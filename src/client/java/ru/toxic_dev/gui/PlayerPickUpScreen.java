@@ -60,6 +60,7 @@ public class PlayerPickUpScreen extends Screen {
         this.radiusBox = new EditBox(this.font, width / 2 + 4, height / 2 - 109, 18, this.font.lineHeight, Component.translatable("itemGroup.search"));
         this.radiusBox.setMaxLength(2);
         this.radiusBox.setValue("50");
+        this.radiusBox.moveCursorToStart(false);
         this.radiusBox.setBordered(false);
         this.radiusBox.setVisible(true);
         this.radiusBox.setTextColor(-1);
@@ -142,8 +143,8 @@ public class PlayerPickUpScreen extends Screen {
             }
         };
 
-        this.addWidget(this.entitySearchBox);
-        this.addWidget(this.radiusBox);
+        this.addWidget(entitySearchBox);
+        this.addWidget(radiusBox);
         this.addWidget(buttonClose);
         this.addWidget(buttonBack);
         this.addWidget(buttonPickUp);

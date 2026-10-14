@@ -8,8 +8,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ru.toxic_dev.FrsClient;
 import ru.toxic_dev.ttrpg.EncounterClient;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
-import ru.toxic_dev.ttrpg.attributes.PlayerFrsFieldsAccessor;
+import ru.toxic_dev.ttrpg.attributes.AttributesContainer;
+import ru.toxic_dev.utils.accessors.PlayerFieldsAccessorUtil;
 
 import static ru.toxic_dev.FrsMain.LOGGER;
 
@@ -24,8 +24,8 @@ public class PlayerClientMixin {
         Player player = (Player) (Object) this;
 
         // Only apply on client side for local player
-        if (player.level().isClientSide() && player instanceof LocalPlayer) {
-            FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
+        if (player.level().isClientSide() && player instanceof LocalPlayer localPlayer) {
+            AttributesContainer container = PlayerFieldsAccessorUtil.getAttributes(player);
 
             if (container.getEncounterData().getEncounter() != null && container.getEncounterData().isEncounterInProgress()) {
                 EncounterClient encounterClient = FrsClient.CLIENT_ENCOUNTERS.get(container.getEncounterData().getEncounter());

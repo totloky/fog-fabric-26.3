@@ -4,8 +4,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import ru.toxic_dev.ActionUtil;
-import ru.toxic_dev.data_components.FrsDataComponents;
+import ru.toxic_dev.utils.ActionUtil;
+import ru.toxic_dev.data_components.DataComponents;
 import ru.toxic_dev.ttrpg.weapons.WeaponData;
 
 import java.util.Objects;
@@ -63,8 +63,8 @@ public class TargetHighlightClient {
 
     private static WeaponData getPlayerWeapon(Player player) {
         ItemStack stack = player.getMainHandItem();
-        if (stack.has(FrsDataComponents.WEAPON_DATA)) {
-            return stack.get(FrsDataComponents.WEAPON_DATA).data();
+        if (stack.has(DataComponents.WEAPON_DATA)) {
+            return stack.get(DataComponents.WEAPON_DATA).data();
         }
         return null;
     }

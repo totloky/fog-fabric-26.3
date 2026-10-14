@@ -1,23 +1,42 @@
 package ru.toxic_dev.utils;
 
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
 import net.minecraft.world.item.ItemStack;
-import ru.toxic_dev.data_components.FrsDataComponents;
+import ru.toxic_dev.data_components.DataComponents;
 import ru.toxic_dev.ttrpg.abilities.Ability;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
-import ru.toxic_dev.ttrpg.attributes.PlayerFrsFieldsAccessor;
+import ru.toxic_dev.ttrpg.attributes.AttributesContainer;
+import ru.toxic_dev.utils.accessors.AttributesAccessor;
+import ru.toxic_dev.utils.accessors.PlayerFieldsAccessorUtil;
 import ru.toxic_dev.ttrpg.attributes.StrictStats;
 
 import java.util.Arrays;
 
 public class RollingUtil {
-    public static MutableComponent rollStat(StrictStats stat, Player player) {
+    
+    private static AttributesContainer getAttributesContainer(LivingEntity entity) {
+        if (entity instanceof Player) {
+            return PlayerFieldsAccessorUtil.getAttributes((Player) entity);
+        } else if (entity instanceof AttributesAccessor) {
+            AttributesContainer container = ((AttributesAccessor) entity).frs$getAttributes();
+            return container;
+        }
+        return null;
+    }
+    public static MutableComponent rollStat(StrictStats stat, LivingEntity entity) {
         MutableComponent resultText = Component.literal("");
         DiceResultPairUtil diceResult = rollDice(2, 6);
-        FrsAttributesContainer attributesContainer = PlayerFrsFieldsAccessor.getAttributes(player);
+        AttributesContainer attributesContainer = getAttributesContainer(entity);
+        if (attributesContainer == null) {
+            // Return default roll if no attributes container
+            int resultNum = Integer.parseInt(diceResult.getResultNumber());
+            MutableComponent resultNumText = Component.literal("=" + resultNum).withStyle(ChatFormatting.GOLD);
+            MutableComponent diceResultText = diceResult.getTextResult();
+            return resultText.append(diceResultText).append(resultNumText);
+        }
         int statValue = attributesContainer.getStrictStatValue(stat);
         int resultNum = Integer.parseInt(diceResult.getResultNumber()) + statValue;
 
@@ -28,11 +47,30 @@ public class RollingUtil {
     }
 
 
-    public static MutableComponent rollWeapon(ItemStack stack, Player player) {
-        String expression = stack.get(FrsDataComponents.WEAPON_DATA).data().getWeaponFormula();
+    public static MutableComponent rollWeapon(ItemStack stack, LivingEntity entity) {
+        String expression = stack.get(DataComponents.WEAPON_DATA).data().getDamageFormula();
+        AttributesContainer container = getAttributesContainer(entity);
+        if (container == null) {
+            // Roll without stat bonuses if no attributes container
+            return rollExpression(expression);
+        }
         for (StrictStats stat: StrictStats.values()) {
             if (expression.contains(stat.getName())) {
-                FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
+                expression = expression.replace(stat.getName(), String.valueOf(container.getStrictStatValue(stat)));
+            }
+        }
+        return rollExpression(expression);
+    }
+
+    public static MutableComponent rollWeaponAttack(ItemStack stack, LivingEntity entity) {
+        String expression = stack.get(DataComponents.WEAPON_DATA).data().getAttackFormula();
+        AttributesContainer container = getAttributesContainer(entity);
+        if (container == null) {
+            // Roll without stat bonuses if no attributes container
+            return rollExpression(expression);
+        }
+        for (StrictStats stat: StrictStats.values()) {
+            if (expression.contains(stat.getName())) {
                 expression = expression.replace(stat.getName(), String.valueOf(container.getStrictStatValue(stat)));
             }
         }
@@ -40,17 +78,21 @@ public class RollingUtil {
     }
 
 
-    public static MutableComponent rollAbility(ItemStack stack, Player player) {
-        Ability ability = stack.get(FrsDataComponents.ITEM_ABILITY).ability();
-        return rollAbility(ability, player);
+    public static MutableComponent rollAbility(ItemStack stack, LivingEntity entity) {
+        Ability ability = stack.get(DataComponents.ITEM_ABILITY).ability();
+        return rollAbility(ability, entity);
     }
 
 
-    public static MutableComponent rollAbility(Ability ability, Player player) {
+    public static MutableComponent rollAbility(Ability ability, LivingEntity entity) {
         String expression = ability.formula();
+        AttributesContainer container = getAttributesContainer(entity);
+        if (container == null) {
+            // Roll without stat bonuses if no attributes container
+            return rollExpression(expression);
+        }
         for (StrictStats stat: StrictStats.values()) {
             if (expression.contains(stat.getName())) {
-                FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
                 expression = expression.replace(stat.getName(), String.valueOf(container.getStrictStatValue(stat)));
             }
         }

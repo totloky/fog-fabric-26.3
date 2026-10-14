@@ -7,6 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import ru.toxic_dev.network.common.payloads.client.*;
 import ru.toxic_dev.ttrpg.ActionTypes;
 import ru.toxic_dev.ttrpg.abilities.Ability;
+import ru.toxic_dev.ttrpg.attributes.AttributesContainer;
 import ru.toxic_dev.ttrpg.attributes.StrictStats;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 
@@ -156,28 +157,78 @@ public class PacketsC2S {
         ClientPlayNetworking.send(payload);
     }
 
+    /**
+     * Sends a weapon interaction request to the server.
+     *
+     * @param stack the item stack being used
+     * @param actionType the action type (ATTACK or HEAL)
+     */
     public static void weaponInteractionC2S(ItemStack stack, ActionTypes actionType) {
         ItemStackAttackPayloadC2S payload = new ItemStackAttackPayloadC2S(stack, actionType);
         ClientPlayNetworking.send(payload);
     }
 
+    /**
+     * Sends a targeted weapon interaction request to the server.
+     *
+     * @param stack the item stack being used
+     * @param actionType the action type (ATTACK or HEAL)
+     * @param target the target entity
+     */
     public static void weaponTargetedInteractionC2S(ItemStack stack, ActionTypes actionType, Entity target) {
         ItemStackTargetedAttackPayloadC2S payload = new ItemStackTargetedAttackPayloadC2S(stack, actionType, target.getUUID());
         ClientPlayNetworking.send(payload);
     }
 
+    /**
+     * Sends an ability usage request to the server.
+     *
+     * @param ability the ability being used
+     */
     public static void abilityInteractionC2S(Ability ability) {
         AbilityUsagePayloadC2S payload = new AbilityUsagePayloadC2S(ability);
         ClientPlayNetworking.send(payload);
     }
 
+    /**
+     * Sends a targeted ability usage request to the server.
+     *
+     * @param ability the ability being used
+     * @param target the target entity
+     */
     public static void abilityTargetedInteractionC2S(Ability ability, Entity target) {
         TargetedAbilityUsagePayloadC2S payload = new TargetedAbilityUsagePayloadC2S(ability, target.getUUID());
         ClientPlayNetworking.send(payload);
     }
 
+    /**
+     * Sends a request to load an ability.
+     *
+     * @param ability the ability to load
+     */
     public static void loadAbilityC2S(Ability ability) {
         LoadAbilityPayloadC2S payload = new LoadAbilityPayloadC2S(ability);
+        ClientPlayNetworking.send(payload);
+    }
+
+    /**
+     * Assigns attributes to an entity on the server.
+     *
+     * @param entityUuid the UUID of the entity to assign attributes to
+     * @param container the attributes container to assign
+     */
+    public static void assignAttributesToEntityC2S(UUID entityUuid, AttributesContainer container) {
+        AssignAttributesToEntityPayloadC2S payload = new AssignAttributesToEntityPayloadC2S(entityUuid, container);
+        ClientPlayNetworking.send(payload);
+    }
+
+    /**
+     * Request entity attributes from the server.
+     *
+     * @param entityUuid the UUID of the entity to request attributes
+     */
+    public static void requestEntityAttributesC2S(UUID entityUuid) {
+        RequestEntityAttributesPayloadC2S payload = new RequestEntityAttributesPayloadC2S(entityUuid);
         ClientPlayNetworking.send(payload);
     }
 }

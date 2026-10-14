@@ -12,19 +12,27 @@ import net.minecraft.world.entity.player.Player;
 import ru.toxic_dev.chat.ClientChatManager;
 import ru.toxic_dev.chat.enums.ChatChannels;
 import ru.toxic_dev.chat.enums.ChatVolumes;
+import ru.toxic_dev.entity_helper.EntityAttributesCache;
 import ru.toxic_dev.gui.*;
+import ru.toxic_dev.item_helpers.NpcTuningStickClient;
+import ru.toxic_dev.items.bridges.NpcTuningClient;
 import ru.toxic_dev.lighter.TargetHighlightClient;
 import ru.toxic_dev.network.ClientPacketHandler;
 import ru.toxic_dev.network.PacketsC2S;
 import ru.toxic_dev.ttrpg.EncounterClient;
 import ru.toxic_dev.ttrpg.abilities.Ability;
 import ru.toxic_dev.ttrpg.abilities.AbilityShape;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
-import ru.toxic_dev.ttrpg.attributes.PlayerFrsFieldsAccessor;
+import ru.toxic_dev.ttrpg.attributes.AttributesContainer;
+import ru.toxic_dev.utils.ActionUtil;
+import ru.toxic_dev.utils.accessors.PlayerFieldsAccessorUtil;
 
 import java.util.LinkedHashMap;
 import java.util.UUID;
 
+/**
+ * Client-side mod initialization class for the FRS mod.
+ * Handles client-specific features like GUI screens, keybindings, and encounter rendering.
+ */
 public class FrsClient implements ClientModInitializer {
 	public static LinkedHashMap<UUID, EncounterClient> CLIENT_ENCOUNTERS;
 	public static ClientChatManager CLIENT_CHAT_MANAGER;
@@ -37,11 +45,16 @@ public class FrsClient implements ClientModInitializer {
 	private static KeyMapping keyBindingC;
 
 	public static Ability SELECTED_ABILITY;
+	public static EntityAttributesCache ENTITY_ATTRIBUTES_CACHE;
 
+    /**
+     * Initializes client-side components.
+     * Registers packet handlers, keybindings, GUI screens, and encounter rendering.
+     */
 	@Override
 	public void onInitializeClient() {
 		ClientPacketHandler.registerPacketReceiver();
-
+		NpcTuningClient.setBridge(new NpcTuningStickClient());
 		CLIENT_ENCOUNTERS = new LinkedHashMap<>();
 		CLIENT_CHAT_MANAGER = new ClientChatManager(ChatChannels.COMMON, ChatVolumes.SPEECH);
 		subscribeWorldJoinEvent();
@@ -51,17 +64,26 @@ public class FrsClient implements ClientModInitializer {
 		EncounterBarHud.onInitialize();
 	}
 
+    /**
+     * Subscribes to the world join event.
+     */
 	private void subscribeWorldJoinEvent() {
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
 		});
 	}
 
+    /**
+     * Subscribes to the world disconnect event and clears encounter data.
+     */
 	private void subscribeWorldDisconnectEvent() {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			CLIENT_ENCOUNTERS.clear();
 		});
 	}
 
+    /**
+     * Registers the target highlight system.
+     */
 	private void registerTargetHighlight() {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (client.player != null) {
@@ -134,7 +156,7 @@ public class FrsClient implements ClientModInitializer {
 				Player serverPlayer = client.player;
 				if (serverPlayer == null) return;
 
-				FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(serverPlayer);
+				AttributesContainer container = PlayerFieldsAccessorUtil.getAttributes(serverPlayer);
 				if (PERMISSION_LEVEL >= 2) {
 					client.setScreenAndShow(new EncountersListScreen());
 				} else if (container.getEncounterData().isEncounterInProgress()) {

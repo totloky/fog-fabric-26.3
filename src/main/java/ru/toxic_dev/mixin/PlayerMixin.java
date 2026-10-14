@@ -1,18 +1,28 @@
 package ru.toxic_dev.mixin;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ru.toxic_dev.FrsMain;
+import ru.toxic_dev.items.ModItems;
+import ru.toxic_dev.network.common.PacketsS2C;
 import ru.toxic_dev.ttrpg.abilities.Ability;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesAccessor;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
+import ru.toxic_dev.ttrpg.attributes.AttributesContainer;
+import ru.toxic_dev.utils.accessors.AttributesAccessor;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesManager;
-import ru.toxic_dev.ttrpg.attributes.PlayerFrsFieldsAccessor;
+import ru.toxic_dev.utils.accessors.EntityFieldsAccessorUtil;
+import ru.toxic_dev.utils.accessors.PlayerFieldsAccessorUtil;
 import ru.toxic_dev.ttrpg.encounter.EncounterServer;
 
 import java.util.ArrayList;
@@ -23,23 +33,20 @@ import java.util.UUID;
  * Implements FrsAttributesAccessor interface to provide attribute storage and retrieval.
  */
 @Mixin(Player.class)
-public abstract class PlayerMixin implements FrsAttributesAccessor {
-
+public abstract class PlayerMixin implements AttributesAccessor {
     @Unique
-    private FrsAttributesContainer frs$attributes = new FrsAttributesContainer();
-
+    private AttributesContainer frs$attributes = new AttributesContainer();
     @Unique
     private ArrayList<Ability> frs$abilities = new ArrayList<>();
 
 
     @Unique
-    public FrsAttributesContainer frs$getAttributes() {
+    public AttributesContainer frs$getAttributes() {
         return this.frs$attributes;
     }
 
-
     @Unique
-    public void frs$setAttributes(FrsAttributesContainer attributes) {
+    public void frs$setAttributes(AttributesContainer attributes) {
         this.frs$attributes = attributes;
     }
 
@@ -63,7 +70,7 @@ public abstract class PlayerMixin implements FrsAttributesAccessor {
         Player player = (Player) (Object) this;
 
         if (!player.level().isClientSide() && player instanceof ServerPlayer) {
-            FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
+            AttributesContainer container = PlayerFieldsAccessorUtil.getAttributes(player);
 
             if (container.getEncounterData().getEncounter() != null && container.getEncounterData().isEncounterInProgress()) {
                 EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(container.getEncounterData().getEncounter());
@@ -113,5 +120,52 @@ public abstract class PlayerMixin implements FrsAttributesAccessor {
                 }
             }
         }
+    }
+
+    @Inject(method = "interactOn", at = @At("HEAD"), cancellable = true)
+    private void onInteractWithEntity(Entity entity, InteractionHand hand, Vec3 location,
+                                      CallbackInfoReturnable<InteractionResult> cir) {
+        Player self = (Player) (Object) this;
+
+        if (!self.isCreative()) {
+            return;
+        }
+
+        if (!(entity instanceof LivingEntity || entity instanceof Player)) {
+            return;
+        }
+
+        if (self.isPassenger()) {
+            return;
+        }
+
+        // Check if player is holding GM saddle in either hand
+        ItemStack mainHandItem = self.getItemInHand(InteractionHand.MAIN_HAND);
+        ItemStack offHandItem = self.getItemInHand(InteractionHand.OFF_HAND);
+        boolean hasSaddle = mainHandItem.is(ModItems.GM_SADDLE) || offHandItem.is(ModItems.GM_SADDLE);
+
+        if (!hasSaddle) {
+            return;
+        }
+
+        if (self.getAbilities().flying) {
+            self.getAbilities().flying = false;
+            self.onUpdateAbilities();
+        }
+
+        self.startRiding(entity);
+
+        // Send entity attributes to client if GM is riding a LivingEntity
+        if (!self.level().isClientSide() && entity instanceof LivingEntity livingEntity && self instanceof ServerPlayer serverPlayer) {
+            AttributesContainer attributes = EntityFieldsAccessorUtil.getAttributes(livingEntity);
+            ArrayList<Ability> abilities = ((AttributesAccessor) livingEntity).frs$getAbilities();
+            if (attributes != null) {
+                PacketsS2C.sendEntityAttributes(attributes, abilities, livingEntity.getUUID(), serverPlayer);
+            }
+        }
+
+        // TODO. Add logic to prevent player from riding
+        //       mobs that are not allowed to be ridden
+        cir.setReturnValue(InteractionResult.SUCCESS);
     }
 }

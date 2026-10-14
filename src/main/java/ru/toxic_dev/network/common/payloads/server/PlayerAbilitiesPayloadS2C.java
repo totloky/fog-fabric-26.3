@@ -8,15 +8,15 @@ import ru.toxic_dev.ttrpg.abilities.Ability;
 
 import java.util.ArrayList;
 
-public record PlayerFrsAbilitiesPayloadS2C(ArrayList<Ability> abilities) implements CustomPacketPayload {
+public record PlayerAbilitiesPayloadS2C(ArrayList<Ability> abilities) implements CustomPacketPayload {
 
-    public static final Type<PlayerFrsAbilitiesPayloadS2C> TYPE = new Type<>(NetworkConstants.PLAYER_S2C_FRS_ABILITIES);
+    public static final Type<PlayerAbilitiesPayloadS2C> TYPE = new Type<>(NetworkConstants.PLAYER_S2C_FRS_ABILITIES);
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, PlayerFrsAbilitiesPayloadS2C> STREAM_CODEC =
+    public static final StreamCodec<RegistryFriendlyByteBuf, PlayerAbilitiesPayloadS2C> STREAM_CODEC =
             StreamCodec.composite(
                     Ability.ABILITY_LIST_CODEC,
-                    PlayerFrsAbilitiesPayloadS2C::abilities,
-                    PlayerFrsAbilitiesPayloadS2C::new
+                    PlayerAbilitiesPayloadS2C::abilities,
+                    PlayerAbilitiesPayloadS2C::new
             );
 
     @Override

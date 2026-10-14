@@ -2,8 +2,11 @@ package ru.toxic_dev.ttrpg.encounter;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import ru.toxic_dev.network.common.PacketsS2C;
+import ru.toxic_dev.utils.accessors.AttributesAccessor;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesManager;
 
 import java.util.*;
@@ -101,13 +104,29 @@ public class EncounterServer implements Encounter {
         ENCOUNTER_STORAGE.remove(this.encounterUUID);
     }
 
-    public boolean primaryAction(Player player) {
-        if (checkTurn(player.getUUID())) {
-            boolean consumed = FrsAttributesManager.consumeActionPoint(player, 1);
-            if (consumed) {
-                FrsAttributesManager.burnMovementPoints(player);
+    public boolean primaryAction(Entity entity) {
+        if (checkTurn(entity.getUUID())) {
+            // Handle both Player and LivingEntity
+            if (entity instanceof Player player) {
+                boolean consumed = FrsAttributesManager.consumeActionPoint(player, 1);
+                if (consumed) {
+                    FrsAttributesManager.burnMovementPoints(player);
+                }
+                return consumed;
+            } else if (entity instanceof LivingEntity livingEntity && entity instanceof AttributesAccessor accessor) {
+                // For LivingEntity with attributes, manually consume action points
+                var container = accessor.frs$getAttributes();
+                if (container != null && container.getEncounterData() != null) {
+                    float actionPoints = container.getEncounterData().getActions();
+                    if (actionPoints >= 1) {
+                        container.getEncounterData().setActions(actionPoints - 1);
+                        // Burn movement points
+                        container.getEncounterData().setMovementPoints(0);
+                        return true;
+                    }
+                }
+                return false;
             }
-            return consumed;
         }
         return false;
     }

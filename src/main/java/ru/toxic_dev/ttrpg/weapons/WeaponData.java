@@ -12,11 +12,12 @@ import java.util.List;
 
 /**
  * Represents a complete weapon instance with all its properties.
- * Contains the weapon type, its traits, formula for damage calculation,
+ * Contains the weapon type, its traits, attack formula, damage formula,
  * damage type, and attack range.
  */
 public class WeaponData {
-    private String weaponFormula;
+    private String attackFormula;
+    private String damageFormula;
     private float weaponRange;
     private List<DamageTypes> weaponDamageTypes;
     private WeaponsTypes weaponType;
@@ -25,14 +26,16 @@ public class WeaponData {
     /**
      * Default constructor for weapon data.
      *
-     * @param weaponFormula The formula string for damage calculation
+     * @param attackFormula The formula string for attack calculation
+     * @param damageFormula The formula string for damage calculation
      * @param weaponRange The attack range of the weapon
      * @param weaponDamageTypes The damage types of the weapon
      * @param weaponType The type of weapon
      * @param weaponsTraits The list of traits associated with this weapon
      */
-    public WeaponData(String weaponFormula, float weaponRange, List<DamageTypes> weaponDamageTypes, WeaponsTypes weaponType, List<WeaponsTraits> weaponsTraits) {
-        this.weaponFormula = weaponFormula;
+    public WeaponData(String attackFormula, String damageFormula, float weaponRange, List<DamageTypes> weaponDamageTypes, WeaponsTypes weaponType, List<WeaponsTraits> weaponsTraits) {
+        this.attackFormula = attackFormula;
+        this.damageFormula = damageFormula;
         this.weaponRange = weaponRange;
         this.weaponDamageTypes = new ArrayList<>(weaponDamageTypes);
         this.weaponType = weaponType;
@@ -45,7 +48,8 @@ public class WeaponData {
      * @param weaponType The type of weapon
      */
     public WeaponData(WeaponsTypes weaponType) {
-        this.weaponFormula = weaponType.getDefaultFormula();
+        this.attackFormula = weaponType.getDefaultAttackFormula();
+        this.damageFormula = weaponType.getDefaultDamageFormula();
         this.weaponRange = weaponType.getDefaultRange();
         this.weaponDamageTypes = new ArrayList<>(weaponType.getDefaultDamageTypes());
         this.weaponType = weaponType;
@@ -55,20 +59,26 @@ public class WeaponData {
     /**
      * Constructor that initializes weapon with default traits and damage type from the weapon type.
      *
-     * @param weaponFormula The formula string for damage calculation
+     * @param attackFormula The formula string for attack calculation
+     * @param damageFormula The formula string for damage calculation
      * @param weaponRange The attack range of the weapon
      * @param weaponType The type of weapon
      */
-    public WeaponData(String weaponFormula, float weaponRange, WeaponsTypes weaponType) {
-        this.weaponFormula = weaponFormula;
+    public WeaponData(String attackFormula, String damageFormula, float weaponRange, WeaponsTypes weaponType) {
+        this.attackFormula = attackFormula;
+        this.damageFormula = damageFormula;
         this.weaponRange = weaponRange;
         this.weaponDamageTypes = weaponType.getDefaultDamageTypes();
         this.weaponType = weaponType;
         this.weaponsTraits = new ArrayList<>(weaponType.getDefaultTraitsList());
     }
 
-    public String getWeaponFormula() {
-        return weaponFormula;
+    public String getAttackFormula() {
+        return attackFormula;
+    }
+
+    public String getDamageFormula() {
+        return damageFormula;
     }
 
     public float getWeaponRange() {
@@ -91,8 +101,12 @@ public class WeaponData {
         return weaponsTraits.toArray(new WeaponsTraits[0]);
     }
 
-    public void setWeaponFormula(String weaponFormula) {
-        this.weaponFormula = weaponFormula;
+    public void setAttackFormula(String attackFormula) {
+        this.attackFormula = attackFormula;
+    }
+
+    public void setDamageFormula(String damageFormula) {
+        this.damageFormula = damageFormula;
     }
 
     public void setWeaponRange(float weaponRange) {
@@ -105,7 +119,8 @@ public class WeaponData {
 
     public void setWeaponType(WeaponsTypes weaponType) {
         this.weaponType = weaponType;
-        this.weaponFormula = weaponType.getDefaultFormula();
+        this.attackFormula = weaponType.getDefaultAttackFormula();
+        this.damageFormula = weaponType.getDefaultDamageFormula();
         this.weaponRange = weaponType.getDefaultRange();
         this.weaponDamageTypes = weaponType.getDefaultDamageTypes();
         this.weaponsTraits = new ArrayList<>(weaponType.getDefaultTraitsList());
@@ -113,7 +128,8 @@ public class WeaponData {
 
     public void setWeaponType(WeaponsTypes weaponType, boolean preserveTraits) {
         this.weaponType = weaponType;
-        this.weaponFormula = weaponType.getDefaultFormula();
+        this.attackFormula = weaponType.getDefaultAttackFormula();
+        this.damageFormula = weaponType.getDefaultDamageFormula();
         this.weaponRange = weaponType.getDefaultRange();
         this.weaponDamageTypes = weaponType.getDefaultDamageTypes();
         if (!preserveTraits) {
@@ -202,7 +218,8 @@ public class WeaponData {
     }
 
     public void resetToDefault() {
-        this.weaponFormula = weaponType.getDefaultFormula();
+        this.attackFormula = weaponType.getDefaultAttackFormula();
+        this.damageFormula = weaponType.getDefaultDamageFormula();
         this.weaponRange = weaponType.getDefaultRange();
         this.weaponDamageTypes = weaponType.getDefaultDamageTypes();
         this.weaponsTraits = new ArrayList<>(weaponType.getDefaultTraitsList());
@@ -237,7 +254,8 @@ public class WeaponData {
      */
     public static final Codec<WeaponData> CODEC = RecordCodecBuilder.create(builder ->
             builder.group(
-                    Codec.STRING.fieldOf("weapon_formula").forGetter(WeaponData::getWeaponFormula),
+                    Codec.STRING.fieldOf("attack_formula").forGetter(WeaponData::getAttackFormula),
+                    Codec.STRING.fieldOf("damage_formula").forGetter(WeaponData::getDamageFormula),
                     Codec.FLOAT.fieldOf("weapon_range").forGetter(WeaponData::getWeaponRange),
                     DamageTypes.LIST_CODEC.fieldOf("weapon_damage_type").forGetter(WeaponData::getWeaponDamageTypes),
                     WeaponsTypes.CODEC.fieldOf("weapon_type").forGetter(WeaponData::getWeaponType),
@@ -251,19 +269,21 @@ public class WeaponData {
     public static final StreamCodec<FriendlyByteBuf, WeaponData> STREAM_CODEC =
             StreamCodec.of(
                     (buf, weapon) -> {
-                        buf.writeUtf(weapon.weaponFormula);
+                        buf.writeUtf(weapon.attackFormula);
+                        buf.writeUtf(weapon.damageFormula);
                         buf.writeFloat(weapon.weaponRange);
                         DamageTypes.LIST_STREAM_CODEC.encode(buf, weapon.weaponDamageTypes);
                         buf.writeUtf(weapon.weaponType.name());
                         WeaponsTraits.LIST_STREAM_CODEC.encode(buf, weapon.weaponsTraits);
                     },
                     buf -> {
-                        String formula = buf.readUtf();
+                        String attackFormula = buf.readUtf();
+                        String damageFormula = buf.readUtf();
                         float range = buf.readFloat();
                         List<DamageTypes> damageTypes = DamageTypes.LIST_STREAM_CODEC.decode(buf);
                         WeaponsTypes type = WeaponsTypes.valueOf(buf.readUtf());
                         List<WeaponsTraits> traits = WeaponsTraits.LIST_STREAM_CODEC.decode(buf);
-                        return new WeaponData(formula, range, damageTypes, type, traits);
+                        return new WeaponData(attackFormula, damageFormula, range, damageTypes, type, traits);
                     }
             );
 
@@ -278,7 +298,8 @@ public class WeaponData {
 
     public WeaponData copy() {
         return new WeaponData(
-                this.weaponFormula,
+                this.attackFormula,
+                this.damageFormula,
                 this.weaponRange,
                 new ArrayList<>(this.weaponDamageTypes),
                 this.weaponType,
@@ -289,7 +310,8 @@ public class WeaponData {
     @Override
     public String toString() {
         return "WeaponData{" +
-                "weaponFormula='" + weaponFormula + '\'' +
+                "attackFormula='" + attackFormula + '\'' +
+                ", damageFormula='" + damageFormula + '\'' +
                 ", weaponRange=" + weaponRange +
                 ", weaponDamageType=" + weaponDamageTypes +
                 ", weaponType=" + weaponType +

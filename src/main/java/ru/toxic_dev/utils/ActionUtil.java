@@ -1,4 +1,4 @@
-package ru.toxic_dev;
+package ru.toxic_dev.utils;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -9,7 +9,17 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 
+/**
+ * Utility class for action-related operations such as raycasting to find entities or blocks.
+ */
 public class ActionUtil {
+    /**
+     * Performs a raycast to find the closest entity within the specified range.
+     *
+     * @param attacker the entity performing the raycast
+     * @param rayLength the maximum distance to raycast
+     * @return an Optional containing the closest entity, or empty if none found
+     */
     public static Optional<Entity> raycastEntity(Entity attacker, double rayLength) {
         Predicate<Entity> filter = entity -> entity != attacker && entity.isAlive() && !entity.isSpectator() && !(entity instanceof ItemEntity);
 
@@ -52,6 +62,14 @@ public class ActionUtil {
     }
 
 
+    /**
+     * Performs a raycast to find either the closest entity or block within the specified range.
+     * Returns whichever is closer to the attacker.
+     *
+     * @param attacker the entity performing the raycast
+     * @param rayLength the maximum distance to raycast
+     * @return an Optional containing the hit result, or empty if nothing was hit
+     */
     public static Optional<HitResult> raycastBlockOrEntity(Entity attacker, double rayLength) {
         Predicate<Entity> filter = entity ->
                 entity != attacker && entity.isAlive() && !entity.isSpectator() && !(entity instanceof ItemEntity);

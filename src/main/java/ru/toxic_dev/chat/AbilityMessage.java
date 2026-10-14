@@ -11,6 +11,10 @@ import ru.toxic_dev.ttrpg.ActionTypes;
 import javax.swing.*;
 import java.util.Optional;
 
+/**
+ * Builder class for constructing formatted ability use messages.
+ * Creates messages for ability rolls with optional target information.
+ */
 public class AbilityMessage implements Message {
 
     private MutableComponent result;
@@ -20,6 +24,16 @@ public class AbilityMessage implements Message {
     private ChatChannels chatChannel;
     private ActionTypes actionType;
 
+    /**
+     * Constructs an AbilityMessage with the specified parameters.
+     *
+     * @param player the player who used the ability
+     * @param targetName the target entity name, or null if no target
+     * @param abilityName the ability name
+     * @param rollResultMessage the formatted roll result
+     * @param chatChannels the chat channel for the message
+     * @param chatVolume the volume/range of the message
+     */
     public AbilityMessage(Component player, @Nullable Component targetName, Component abilityName, MutableComponent rollResultMessage, ChatChannels chatChannels, ChatVolumes chatVolume) {
         this.player = player.copy().withStyle(ChatFormatting.GREEN);
         this.targetName = Optional.ofNullable(targetName != null ? targetName.copy().withStyle(ChatFormatting.GREEN) : null);
@@ -29,16 +43,31 @@ public class AbilityMessage implements Message {
                 .orElseGet(() -> Component.translatable("frs.text.roll.ability_roll_message", this.player, abilityName, rollResultMessage).withStyle(ChatFormatting.GOLD));
     }
 
+    /**
+     * Returns the chat channel for this message.
+     *
+     * @return the ChatChannels enum value
+     */
     @Override
     public ChatChannels getChatChannel() {
         return chatChannel;
     }
 
+    /**
+     * Returns the chat volume for this message.
+     *
+     * @return the ChatVolume enum value
+     */
     @Override
     public ChatVolumes getChatVolume() {
         return chatVolume;
     }
 
+    /**
+     * Returns the fully assembled formatted message.
+     *
+     * @return the MutableComponent containing the complete ability message
+     */
     @Override
     public MutableComponent getHandledMessage() {
         return result;

@@ -1,29 +1,22 @@
 package ru.toxic_dev.mixin;
 
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesAccessor;
-import ru.toxic_dev.ttrpg.weight.ServerWeightManager;
-
-
+import org.spongepowered.asm.mixin.Unique;
+import ru.toxic_dev.utils.accessors.ServerPlayerFieldsAccessor;
 
 @Mixin(ServerPlayer.class)
-public abstract class ServerPlayerMixin implements FrsAttributesAccessor {
-    @Shadow
-    @Final
-    private MinecraftServer server;
+public abstract class ServerPlayerMixin implements ServerPlayerFieldsAccessor {
+    @Unique
+    private boolean frs$chatListener = false;
 
-    @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
-    private void addWeightToItem(final CallbackInfo ci) {
-        if (server.getTickCount()%20 == 0) {
-            ServerPlayer player = (ServerPlayer) (Object) this;
-            ServerWeightManager.assignWeightEffect(player);
-        }
+    @Unique
+    public boolean frs$isListener() {
+        return frs$chatListener;
+    }
+
+    @Unique
+    public void frs$invertListener() {
+        this.frs$chatListener = !frs$chatListener;
     }
 }

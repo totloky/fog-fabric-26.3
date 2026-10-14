@@ -5,13 +5,13 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import ru.toxic_dev.data_components.FrsDataComponents;
+import ru.toxic_dev.data_components.DataComponents;
 import ru.toxic_dev.data_components.ItemWeightComponent;
 import ru.toxic_dev.effects.Effects;
+import ru.toxic_dev.ttrpg.attributes.AttributesContainer;
 import ru.toxic_dev.ttrpg.attributes.BoundedStats;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesContainer;
 import ru.toxic_dev.ttrpg.attributes.FrsAttributesManager;
-import ru.toxic_dev.ttrpg.attributes.PlayerFrsFieldsAccessor;
+import ru.toxic_dev.utils.accessors.PlayerFieldsAccessorUtil;
 
 public class ServerWeightManager {
     public static void handleWeight(Player player, Inventory inventory) {
@@ -26,11 +26,9 @@ public class ServerWeightManager {
         for (int i = 0; i <= inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
             if (!stack.isEmpty()) {
-                ItemWeightComponent component = stack.get(FrsDataComponents.ITEM_WEIGHT);
-                Float weight = component.weight();
-                if (weight != null) {
-                    total += weight * stack.getCount();
-                }
+                ItemWeightComponent component = stack.get(DataComponents.ITEM_WEIGHT);
+                float weight = component != null ? component.weight() : 0;
+                total += weight * stack.getCount();
             }
         }
         return total;
@@ -38,7 +36,7 @@ public class ServerWeightManager {
 
 
     public static void assignWeightEffect(Player player) {
-        FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
+        AttributesContainer container = PlayerFieldsAccessorUtil.getAttributes(player);
         float weight = calculateInventoryWeight(player.getInventory());
         assignWeightEffect(player, weight, container.getMaxWeight());
     }

@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
+import ru.toxic_dev.entity_helper.ClientControlUtil;
 import ru.toxic_dev.gui.utils.FrsButtonWidget;
 import ru.toxic_dev.network.PacketsC2S;
 import ru.toxic_dev.ttrpg.abilities.Ability;
@@ -38,20 +39,20 @@ public class CharacterSheetScreen extends Screen {
     private StatsButtonSelector statsButtonSelector = new StatsButtonSelector();
     private final int numberWidth = 11;
     private final int numberHeight = 17;
-    private FrsAttributesContainer attributesContainer;
+    private AttributesContainer attributesContainer;
 
     public CharacterSheetScreen() {
         super(Component.literal("Character sheet"));
         player = Minecraft.getInstance().player;
         if (player != null) {
-            attributesContainer = PlayerFrsFieldsAccessor.getAttributes(player);
+            attributesContainer = ClientControlUtil.getEffectiveAttributes(player);
         }
     }
 
     public CharacterSheetScreen(Player player) {
         super(Component.literal("Character sheet"));
         if (player != null) {
-            attributesContainer = PlayerFrsFieldsAccessor.getAttributes(player);
+            attributesContainer = ClientControlUtil.getEffectiveAttributes(player);
         }
     }
 
@@ -80,7 +81,7 @@ public class CharacterSheetScreen extends Screen {
                 .build();
 
         buttonAbilitiesBook = Button.builder(Component.literal(""), button -> {
-                    ArrayList<Ability> abilities = PlayerFrsFieldsAccessor.getAbilities(player);
+                    ArrayList<Ability> abilities = ClientControlUtil.getEffectiveAbilities(player);
                     this.minecraft.setScreenAndShow(new AbilitiesScreen(abilities));
                 })
                 .bounds(width / 2 + 17, height / 2 + 65, 101, 32)

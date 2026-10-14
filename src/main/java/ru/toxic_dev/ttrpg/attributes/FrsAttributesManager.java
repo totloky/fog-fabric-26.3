@@ -3,6 +3,7 @@ package ru.toxic_dev.ttrpg.attributes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import ru.toxic_dev.network.common.PacketsS2C;
+import ru.toxic_dev.utils.accessors.PlayerFieldsAccessorUtil;
 
 import java.util.UUID;
 
@@ -19,7 +20,7 @@ public class FrsAttributesManager {
      * @return true if the player was successfully placed, false if already in an encounter
      */
     public static boolean placePlayerInEncounter(Player player, UUID encounterUuid) {
-        EncounterData data = PlayerFrsFieldsAccessor.getAttributes(player).getEncounterData();
+        EncounterData data = PlayerFieldsAccessorUtil.getAttributes(player).getEncounterData();
         if (data.getEncounter() == null) {
             data.setEncounter(encounterUuid);
             return true;
@@ -36,7 +37,7 @@ public class FrsAttributesManager {
      * @return true if the player was successfully removed, false otherwise
      */
     public static boolean removePlayerFromEncounter(Player player, UUID encounterUuid) {
-        EncounterData data = PlayerFrsFieldsAccessor.getAttributes(player).getEncounterData();
+        EncounterData data = PlayerFieldsAccessorUtil.getAttributes(player).getEncounterData();
         if (data.getEncounter() != null) {
             data.dropEncounterData();
             if (!player.level().isClientSide()) PacketsS2C.sendEncounterEnd((ServerPlayer) player, encounterUuid);
@@ -58,7 +59,7 @@ public class FrsAttributesManager {
      * @return true if the encounter was started successfully, false otherwise
      */
     public static boolean startPlayerEncounter(Player player, UUID encounterUuid) {
-        FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
+        AttributesContainer container = PlayerFieldsAccessorUtil.getAttributes(player);
         if (container.getEncounterData().getEncounter() != null && !container.getEncounterData().isEncounterInProgress()) {
             container.getEncounterData().fillEncounterDataOnStart(player.getBlockX(), player.getBlockY(), player.getBlockZ());
             burnMovementPoints(player);
@@ -76,7 +77,7 @@ public class FrsAttributesManager {
      * @param points the number of action points to restore
      */
     public static void restoreActionPoints(Player player, float points) {
-        FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
+        AttributesContainer container = PlayerFieldsAccessorUtil.getAttributes(player);
         container.getEncounterData().setActions(points);
         if (!player.level().isClientSide()) PacketsS2C.sendActions((ServerPlayer) player, points);
     }
@@ -119,7 +120,7 @@ public class FrsAttributesManager {
     public static void onEncounterTurnStart(Player player) {
         burnMovementPoints(player);
         restoreActionPoints(player);
-        FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
+        AttributesContainer container = PlayerFieldsAccessorUtil.getAttributes(player);
         if (!player.level().isClientSide()) PacketsS2C.sendBoundedStat(container, (ServerPlayer) player, BoundedStats.ACTIONS);
     }
 
@@ -133,7 +134,7 @@ public class FrsAttributesManager {
      * @return true if the action points were successfully consumed, false if insufficient points
      */
     public static boolean consumeActionPoint(Player player, float count) {
-        FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
+        AttributesContainer container = PlayerFieldsAccessorUtil.getAttributes(player);
         float actionPoints = container.getEncounterData().getActions();
         if (actionPoints >= count) {
             container.getEncounterData().setActions(actionPoints - count);
@@ -163,7 +164,7 @@ public class FrsAttributesManager {
      * @param value the new value for the stat
      */
     public static void updateStrictStat(Player player, StrictStats stat, int value) {
-        FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
+        AttributesContainer container = PlayerFieldsAccessorUtil.getAttributes(player);
         container.setStrictStatValue(stat, value);
         if (!player.level().isClientSide()) PacketsS2C.sendStrictStat(container, (ServerPlayer) player, stat);
     }
@@ -177,7 +178,7 @@ public class FrsAttributesManager {
      * @param value the new value for the stat
      */
     public static void updateBoundedStat(Player player, BoundedStats stat, float value) {
-        FrsAttributesContainer container = PlayerFrsFieldsAccessor.getAttributes(player);
+        AttributesContainer container = PlayerFieldsAccessorUtil.getAttributes(player);
         container.setBoundedStatValue(stat, value);
         if (!player.level().isClientSide()) PacketsS2C.sendBoundedStat(container, (ServerPlayer) player, stat);
     }
@@ -189,7 +190,7 @@ public class FrsAttributesManager {
      * @param player the player to reset movement points for
      */
     public static void burnMovementPoints(Player player) {
-        EncounterData data = PlayerFrsFieldsAccessor.getAttributes(player).getEncounterData();
+        EncounterData data = PlayerFieldsAccessorUtil.getAttributes(player).getEncounterData();
         data.setMovementPoints(0);
         if (!player.level().isClientSide()) PacketsS2C.sendMovementPoints((ServerPlayer) player, 0);
     }
@@ -201,8 +202,10 @@ public class FrsAttributesManager {
      * @param points the new movement points value
      */
     public static void updateMovementPoints(Player player, int points) {
-        EncounterData data = PlayerFrsFieldsAccessor.getAttributes(player).getEncounterData();
+        EncounterData data = PlayerFieldsAccessorUtil.getAttributes(player).getEncounterData();
         data.setMovementPoints(points);
         if (!player.level().isClientSide()) PacketsS2C.sendMovementPoints((ServerPlayer) player, points);
     }
+
+
 }

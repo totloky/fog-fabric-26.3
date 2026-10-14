@@ -13,23 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ru.toxic_dev.lighter.HighlightTargetStateAccessor;
 import ru.toxic_dev.lighter.TargetHighlightClient;
 
-/**
- * Миксин в {@link LivingEntityRenderer} — включаем клиентскую подсветку (tint)
- * модели живой сущности цветом TargetHighlightClient.getHighlightColor()
- * (по умолчанию синий), когда на сущность в текущем кадре смотрит игрок.
- *
- * <p>Целевой класс дженерик-класс:
- * {@code LivingEntityRenderer<T extends LivingEntity, S extends LivingEntityRenderState, M extends EntityModel<? super S>>}.
- * Миксин обязан объявить те же параметры типа, чтобы сигнатуры методов
- * {@code extractRenderState(T, S, float)} и {@code getModelTint(S)} компилировались.
- *
- * <p>Важно: класс НЕ наследует {@code EntityRenderer<T, S>} (суперкласс цели).
- * Для @Inject/@ModifyReturnValue это не требуется, а вот extends потребовал бы
- * определить конструктор суперкласса, сигнатура которого не входит в подтверждённый
- * набор — поэтому обходимся только объявлением дженерик-параметров. Если в вашей
- * сборке нужен доступ к protected-членам EntityRenderer через super — добавьте
- * extends и подходящий конструктор сами.</p>
- */
+
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin<
         T extends LivingEntity,

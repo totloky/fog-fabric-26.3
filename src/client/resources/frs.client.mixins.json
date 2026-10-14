@@ -1,15 +1,19 @@
 {
-	"required": true,
-	"package": "ru.toxic_dev.mixin.client",
-	"compatibilityLevel": "JAVA_21",
-	"client": [
-		"ChatMessageClientMixin",
-		"ItemMixin",
-		"LivingEntityRenderStateMixin",
-		"LivingEntityRendererMixin",
-		"PlayerClientMixin"
-	],
-	"injectors": {
-		"defaultRequire": 1
-	}
+  "required": true,
+  "package": "ru.toxic_dev.mixin.client",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ChatMessageClientMixin",
+    "ItemMixin",
+    "LivingEntityMixin",
+    "LivingEntityRendererMixin",
+    "LivingEntityRenderStateMixin",
+    "PlayerClientMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": [
+    "LivingEntityMixin"
+  ]
 }

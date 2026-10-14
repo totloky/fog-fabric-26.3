@@ -1,26 +1,50 @@
 package ru.toxic_dev.chat;
 
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import ru.toxic_dev.chat.enums.ChatChannels;
 import ru.toxic_dev.chat.enums.ChatVolumes;
+import ru.toxic_dev.utils.RolesUtil;
+import ru.toxic_dev.utils.accessors.ServerPlayerFieldsAccessorUtil;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Handles sending chat messages to players based on volume, channel, and range.
- * Supports different volume levels (WHISPER, SPEECH, YELL, etc.) and special channels (GM, WORLD, DIVINE_VOICE).
+ * <p>
+ * Supports different volume levels ({@link ChatVolumes#WHISPER WHISPER}, {@link ChatVolumes#SPEECH SPEECH},
+ * {@link ChatVolumes#YELL YELL}, etc.) and special channels ({@link ChatChannels#GM GM},
+ * {@link ChatVolumes#WORLD WORLD}, {@link ChatVolumes#DIVINE_VOICE DIVINE_VOICE}).
+ * <p>
+ * Regular volumes are delivered as a radius around the sender. Special channels bypass the radius
+ * and use their own audience rules:
+ * <ul>
+ *     <li>{@link ChatVolumes#DIVINE_VOICE} — every player on the server.</li>
+ *     <li>{@link ChatVolumes#WORLD} — every player in the sender's level.</li>
+ *     <li>{@link ChatChannels#GM} — game masters always, plus mention targets when the sender is a game master.</li>
+ * </ul>
+ * <p>
+ * Independently of the audience rules above, any player who is both a game master and has the
+ * {@code listener} flag enabled (see {@link ServerPlayerFieldsAccessorUtil#isListener(ServerPlayer)})
+ * receives <em>every</em> message sent through this class, regardless of channel or volume.
  */
 public class MessageSender {
 
     /**
      * Sends a chat message to the appropriate recipients based on volume and channel settings.
+     * <p>
+     * The sender always receives their own message regardless of channel or volume. Other players
+     * are added based on the resolved audience (radius, world, or GM rules). Additionally, any
+     * online game master with the {@code listener} flag enabled receives the message as well.
      *
      * @param messageBuilder the message builder containing the formatted message and metadata
-     * @param server the Minecraft server instance
-     * @param sender the player who sent the message
+     * @param server         the Minecraft server instance
+     * @param sender         the player who sent the message
      */
     public static void sendMessage(Message messageBuilder, MinecraftServer server, ServerPlayer sender) {
         boolean needRange = true;
@@ -34,11 +58,7 @@ public class MessageSender {
             playerList = PlayerLookup.level(sender.level());
             needRange = false;
         } else if (messageBuilder.getChatChannel() == ChatChannels.GM) {
-            for (ServerPlayer e : PlayerLookup.all(server)) {
-                //if (e.hasPermissions(Commands.LEVEL_GAMEMASTERS)) {
-                playerList.add(e);
-                //}
-            }
+            playerList = resolveGmRecipients(server, sender, messageBuilder.getHandledMessage());
             needRange = false;
         }
 
@@ -57,12 +77,95 @@ public class MessageSender {
             playerList = PlayerLookup.around(sender.level(), sender.position(), range);
         }
 
+        Set<ServerPlayer> recipients = new HashSet<>(playerList);
+        recipients.addAll(resolveListenerRecipients(server));
+
         sender.sendSystemMessage(messageBuilder.getHandledMessage());
 
-        for (ServerPlayer player : playerList) {
+        for (ServerPlayer player : recipients) {
             if (!player.equals(sender)) {
                 player.sendSystemMessage(messageBuilder.getHandledMessage());
             }
         }
+    }
+
+    /**
+     * Returns every online game master who has the {@code listener} flag enabled.
+     * <p>
+     * The result is served from {@link ListenerCache}; invalidation is expected to happen on
+     * player join/leave, listener toggle, and permission changes.
+     *
+     * @param server the Minecraft server instance
+     * @return an unmodifiable view over the listener game masters currently online
+     */
+    private static Set<ServerPlayer> resolveListenerRecipients(MinecraftServer server) {
+        return ListenerCache.get(server);
+    }
+
+    /**
+     * Resolves the recipients of a message sent to the {@link ChatChannels#GM GM} channel.
+     * <p>
+     * Rules:
+     * <ul>
+     *     <li>Every game master always sees the message.</li>
+     *     <li>If the sender is a game master, non-game-master players mentioned via {@code @Nickname}
+     *         also see the message.</li>
+     *     <li>If the sender is not a game master, mentions are ignored — only game masters see the message.</li>
+     * </ul>
+     * The sender is not included in the returned collection; their own copy is delivered separately
+     * by {@link #sendMessage(Message, MinecraftServer, ServerPlayer)}.
+     *
+     * @param server  the Minecraft server instance
+     * @param sender  the player who sent the message
+     * @param message the fully formatted message component
+     * @return a collection of players who should receive the message (excluding the sender)
+     */
+    private static Collection<ServerPlayer> resolveGmRecipients(MinecraftServer server,
+                                                                ServerPlayer sender,
+                                                                Component message) {
+        boolean senderIsGm = RolesUtil.isPlayerGameMaster(sender);
+        Collection<ServerPlayer> recipients = new ArrayList<>();
+
+        for (ServerPlayer player : PlayerLookup.all(server)) {
+            if (RolesUtil.isPlayerGameMaster(player)) {
+                recipients.add(player);
+                continue;
+            }
+            if (senderIsGm && isMentioned(message, player)) {
+                recipients.add(player);
+            }
+        }
+        return recipients;
+    }
+
+    /**
+     * Checks whether the given message contains a plain-text mention of the player
+     * in the form {@code @Nickname}.
+     * <p>
+     * The match is word-bounded: {@code @Nick} is treated as a mention only when it is not
+     * immediately followed by another nickname character. For example, in {@code @NickExtra}
+     * the substring {@code @Nick} does <em>not</em> count as a mention of {@code Nick}.
+     * <p>
+     * The comparison is case-sensitive and relies on {@link Component#getString()} — any
+     * formatting or interactive click events attached to the mention are not inspected.
+     *
+     * @param message the message to scan
+     * @param player  the player whose nickname is looked up
+     * @return {@code true} if the message contains a valid {@code @Nickname} mention of the player
+     */
+    private static boolean isMentioned(Component message, ServerPlayer player) {
+        String text = message.getString();
+        String nick = player.getGameProfile().name();
+        String needle = "@" + nick;
+
+        int idx = 0;
+        while ((idx = text.indexOf(needle, idx)) != -1) {
+            int after = idx + needle.length();
+            if (after >= text.length() || (!Character.isLetterOrDigit(text.charAt(after)) && text.charAt(after) != '_')) {
+                return true;
+            }
+            idx = after;
+        }
+        return false;
     }
 }
