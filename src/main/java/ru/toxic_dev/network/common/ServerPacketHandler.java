@@ -15,22 +15,24 @@ import ru.toxic_dev.FrsMain;
 import ru.toxic_dev.chat.*;
 import ru.toxic_dev.chat.enums.ChatChannels;
 import ru.toxic_dev.chat.enums.ChatVolumes;
+import ru.toxic_dev.chat.message_templates.AbilityMessage;
+import ru.toxic_dev.chat.message_templates.RollMessage;
+import ru.toxic_dev.chat.message_templates.WeaponMessage;
 import ru.toxic_dev.data_components.DataComponents;
 import ru.toxic_dev.data_components.ItemAbilityComponent;
 import ru.toxic_dev.network.common.payloads.client.*;
 import ru.toxic_dev.ttrpg.ActionTypes;
 import ru.toxic_dev.ttrpg.abilities.Ability;
 import ru.toxic_dev.ttrpg.attributes.*;
-import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
-import ru.toxic_dev.ttrpg.encounter.EncounterServer;
-import ru.toxic_dev.ttrpg.encounter.ServerEncounterEntityImage;
+import ru.toxic_dev.ttrpg.encounter.*;
+import ru.toxic_dev.utils.DiceResultPairUtil;
 import ru.toxic_dev.utils.EncounterUtil;
 import ru.toxic_dev.utils.RollingUtil;
 import ru.toxic_dev.utils.ServerControlUtil;
-import ru.toxic_dev.utils.accessors.AttributesAccessor;
 import ru.toxic_dev.utils.accessors.EntityFieldsAccessorUtil;
 import ru.toxic_dev.utils.accessors.PlayerFieldsAccessorUtil;
 
+import javax.naming.ldap.Control;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -69,7 +71,7 @@ public class ServerPacketHandler {
                     ServerPlayer player = context.player();
 
                     Component effectiveDisplayName = ServerControlUtil.getEffectiveDisplayName(player);
-                    MutableComponent diceResult = RollingUtil.rollStat(stat, player);
+                    MutableComponent diceResult = RollingUtil.rollStat(stat, player).getTextResult();
                     MutableComponent rolledStat = Component.translatable("frs.text.chat_stat_" + stat.getName());
                     MutableComponent message = Component.empty();
                     message.append(Component.translatable("frs.text.chat_stat_check").withStyle(ChatFormatting.GOLD))
@@ -264,6 +266,156 @@ public class ServerPacketHandler {
                     PacketsS2C.sendEncounterStart(encounter.getRecipients(), uuid);
                 });
 
+        // Request initiative rolls
+        ServerPlayNetworking.registerGlobalReceiver(RequestInitiativeRollPayloadC2S.TYPE,
+                (payload, context) -> {
+                    UUID uuid = payload.encounterUUID();
+                    EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(uuid);
+                    if (!encounter.getGmUuidList().contains(context.player().getUUID())) return;
+                    encounter.startInitiativePhase();
+                    // Send initiative roll request to all participants
+                    for (EncounterEntityImage image : encounter.getEncounterEntitiesImages()) {
+                        if (image.entityType.equals(EncounterEntityTypes.PLAYER)) {
+                            ServerPlayer player = context.server().getPlayerList().getPlayer(image.getEntityUuid());
+                            if (player != null) {
+                                PacketsS2C.sendEncounterEvent(
+                                        player,
+                                        encounter.getEncounterUUID(),
+                                        context.player().getUUID(),
+                                        image.getEntityUuid(),
+                                        "Инициатива",
+                                        ru.toxic_dev.ttrpg.encounter.EncounterEventType.INITIATIVE
+                                );
+                            }
+                        } else {
+                            DiceResultPairUtil pair = RollingUtil.rollInitiative((LivingEntity) context.player().level().getEntity(image.getEntityUuid()));
+                            int initiativeValue = pair.getResultNumber();
+                            if (encounter.getCurrentState() == EncounterState.WAITING_FOR_INITIATIVE) {
+                                encounter.recordInitiativeRoll(image.getEntityUuid(), initiativeValue);
+                                MutableComponent message = Component.translatable("frs.text.roll.initiative_roll_message", initiativeValue);
+
+                                RollMessage rollMessageBuilder = new RollMessage(
+                                        Component.literal(image.getEntityName()),
+                                        message,
+                                        ChatChannels.ROLL,
+                                        ChatVolumes.LOUD
+                                );
+                                MessageSender.sendMessage(rollMessageBuilder, context.server(), context.player());
+
+                                // Send initiative results to all GMs
+                                for (UUID gmUuid : encounter.getGmUuidList()) {
+                                    ServerPlayer gm = context.server().getPlayerList().getPlayer(gmUuid);
+                                    if (gm != null) {
+                                        PacketsS2C.sendInitiativeRollResult(gm, payload.encounterUUID(), encounter.getInitiativeRolls());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+
+        // Initiative roll response
+        ServerPlayNetworking.registerGlobalReceiver(InitiativeRollResponsePayloadC2S.TYPE,
+                (payload, context) -> {
+                    UUID encounterUuid = payload.encounterUUID();
+                    UUID playerUuid = payload.playerUuid();
+                    DiceResultPairUtil pair = RollingUtil.rollInitiative(context.player());
+                    int initiativeValue = pair.getResultNumber();
+
+                    EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(encounterUuid);
+                    if (encounter != null && encounter.getCurrentState() == EncounterState.WAITING_FOR_INITIATIVE) {
+                        encounter.recordInitiativeRoll(playerUuid, initiativeValue);
+
+
+                        Component effectiveDisplayName = ServerControlUtil.getEffectiveDisplayName(context.player());
+                        MutableComponent message = Component.translatable("frs.text.roll.initiative_roll_message", initiativeValue);
+
+                        RollMessage rollMessageBuilder = new RollMessage(
+                                effectiveDisplayName,
+                                message,
+                                ChatChannels.ROLL,
+                                ChatVolumes.LOUD
+                        );
+                        MessageSender.sendMessage(rollMessageBuilder, context.server(), context.player());
+
+                        // Send initiative results to all GMs
+                        for (UUID gmUuid : encounter.getGmUuidList()) {
+                            ServerPlayer gm = context.server().getPlayerList().getPlayer(gmUuid);
+                            if (gm != null) {
+                                PacketsS2C.sendInitiativeRollResult(gm, encounterUuid, encounter.getInitiativeRolls());
+                            }
+                        }
+                    }
+                });
+
+        // Sort by initiative
+        ServerPlayNetworking.registerGlobalReceiver(SortByInitiativePayloadC2S.TYPE,
+                (payload, context) -> {
+                    UUID uuid = payload.encounterUUID();
+                    EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(uuid);
+                    if (!encounter.getGmUuidList().contains(context.player().getUUID())) return;
+                    encounter.sortByInitiative();
+                    PacketsS2C.sendEncounterContent(encounter, encounter.getRecipients());
+                });
+
+        // Request initiative roll for selected entities
+        ServerPlayNetworking.registerGlobalReceiver(RequestSelectedInitiativeRollPayloadC2S.TYPE,
+                (payload, context) -> {
+                    UUID uuid = payload.encounterUUID();
+                    EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(uuid);
+                    if (!encounter.getGmUuidList().contains(context.player().getUUID())) return;
+                    encounter.changeState(EncounterState.WAITING_FOR_INITIATIVE);
+
+                    List<EncounterEntityImage> images = payload.selectedEntityUuids().stream()
+                            .map(entityUuid -> encounter.getEncounterEntitiesImages().stream()
+                                    .filter(e -> e.getEntityUuid().equals(entityUuid))
+                                    .findFirst()
+                                    .orElse(null))
+                            .filter(Objects::nonNull)
+                            .toList();
+
+                    for (EncounterEntityImage image : images) {
+                        encounter.addPendingRoll(image.getEntityUuid());
+                    }
+
+                    for (EncounterEntityImage image : images) {
+                        if (image.entityType.equals(EncounterEntityTypes.PLAYER)) {
+                            ServerPlayer player = context.server().getPlayerList().getPlayer(image.getEntityUuid());
+                            if (player != null) {
+                                PacketsS2C.sendEncounterEvent(
+                                        player,
+                                        encounter.getEncounterUUID(),
+                                        context.player().getUUID(),
+                                        image.getEntityUuid(),
+                                        "Инициатива",
+                                        ru.toxic_dev.ttrpg.encounter.EncounterEventType.INITIATIVE
+                                );
+                            }
+                        } else {
+                            DiceResultPairUtil pair = RollingUtil.rollInitiative((LivingEntity) context.player().level().getEntity(image.getEntityUuid()));
+                            int initiativeValue = pair.getResultNumber();
+                            encounter.recordInitiativeRoll(image.getEntityUuid(), initiativeValue);
+                            MutableComponent message = Component.translatable("frs.text.roll.initiative_roll_message", initiativeValue);
+
+                            RollMessage rollMessageBuilder = new RollMessage(
+                                    Component.literal(image.getEntityName()),
+                                    message,
+                                    ChatChannels.ROLL,
+                                    ChatVolumes.LOUD
+                            );
+                            MessageSender.sendMessage(rollMessageBuilder, context.server(), context.player());
+
+                            // Send initiative results to all GMs
+                            for (UUID gmUuid : encounter.getGmUuidList()) {
+                                ServerPlayer gm = context.server().getPlayerList().getPlayer(gmUuid);
+                                if (gm != null) {
+                                    PacketsS2C.sendInitiativeRollResult(gm, payload.encounterUUID(), encounter.getInitiativeRolls());
+                                }
+                            }
+                        }
+                    }
+                });
+
         // Next turn in encounter
         ServerPlayNetworking.registerGlobalReceiver(NextTurnEncounterPayloadC2S.TYPE,
                 (payload, context) -> {
@@ -329,9 +481,50 @@ public class ServerPacketHandler {
                 (payload, context) -> {
                     if (PlayerFieldsAccessorUtil.getAbilities(context.player()).contains(payload.ability())) {
                         context.player().getMainHandItem().set(DataComponents.ITEM_ABILITY, new ItemAbilityComponent(payload.ability()));
+                        //TODO заменить на транслетабл и какие-то информативные сообщения
                         context.player().sendSystemMessage(Component.literal("Ты прав").withStyle(ChatFormatting.RED));
                     } else {
                         context.player().sendSystemMessage(Component.literal("Ты не прав").withStyle(ChatFormatting.RED));
+                    }
+                });
+
+        // Encounter event response handler - processes player's response to encounter event notification
+        ServerPlayNetworking.registerGlobalReceiver(EncounterEventResponsePayloadC2S.TYPE,
+                (payload, context) -> {
+                    UUID encounterUuid = payload.encounterUuid();
+                    EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(encounterUuid);
+
+                    if (encounter != null && encounter.hasPendingAttack()) {
+                        UUID sourceUuid = payload.sourceUuid();
+                        UUID targetUuid = payload.targetUuid();
+                        if (encounter.getPendingAttackAttacker().equals(sourceUuid) &&
+                            encounter.getPendingAttackTargets().contains(targetUuid)) {
+
+                            LivingEntity source = (LivingEntity) context.player().level().getEntity(sourceUuid);
+                            LivingEntity target = (LivingEntity) context.player().level().getEntity(targetUuid);
+
+                            if (source != null && target != null) {
+                                if (payload.doAction()) {
+                                    encounter.processAttackWithDefence(source, target);
+                                } else {
+                                    encounter.processAttackWithoutDefence(source, target);
+                                }
+
+                                List<UUID> remainingTargets = encounter.getPendingAttackTargets().stream()
+                                        .filter(uuid -> !uuid.equals(targetUuid))
+                                        .toList();
+
+                                if (remainingTargets.isEmpty()) {
+                                    encounter.clearPendingAttack();
+                                } else {
+                                    if (encounter.isWeaponAttack()) {
+                                        encounter.setPendingAttack(sourceUuid, remainingTargets, encounter.getPendingAttackWeapon());
+                                    } else {
+                                        encounter.setPendingAttack(sourceUuid, remainingTargets, encounter.getPendingAttackAbility());
+                                    }
+                                }
+                            }
+                        }
                     }
                 });
     }
@@ -346,7 +539,7 @@ public class ServerPacketHandler {
 
         Component effectiveDisplayName = ServerControlUtil.getEffectiveDisplayName(player);
         Component targetDisplayName = target != null ? target.getDisplayName() : null;
-        MutableComponent rollResult = RollingUtil.rollWeapon(stack, player);
+        MutableComponent rollResult = RollingUtil.rollWeaponDamage(stack, player).getTextResult();
         WeaponMessage messageBuilder = new WeaponMessage(
                 effectiveDisplayName,
                 targetDisplayName,
@@ -364,9 +557,22 @@ public class ServerPacketHandler {
 
         EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(encounterData.getEncounter());
         if (encounter == null) {
-            FrsAttributesManager.removePlayerFromEncounter(player, encounterData.getEncounter());
+            AttributesManager.removePlayerFromEncounter(player, encounterData.getEncounter());
             MessageSender.sendMessage(messageBuilder, server, player);
-        } else if (encounter.primaryAction(player)) {
+        } else if (encounter.primaryAction(ServerControlUtil.getEffectiveEntity(player))) {
+            if (target instanceof ServerPlayer targetPlayer) {
+                List<UUID> targets = List.of(targetPlayer.getUUID());
+                encounter.setPendingAttack(player.getUUID(), targets, stack);
+                PacketsS2C.sendEncounterEvent(
+                        targetPlayer,
+                        encounter.getEncounterUUID(),
+                        player.getUUID(),
+                        targetPlayer.getUUID(),
+                        effectiveDisplayName.getString(),
+                        EncounterEventType.ATTACK
+                );
+                return;
+            }
             MessageSender.sendMessage(messageBuilder, server, player);
         } else {
             player.sendSystemMessage(Component.translatable("frs.text.action.denied").withStyle(ChatFormatting.RED));
@@ -391,12 +597,12 @@ public class ServerPacketHandler {
 
         Component effectiveDisplayName = ServerControlUtil.getEffectiveDisplayName(player);
         Component targetDisplayName = target != null ? target.getDisplayName() : null;
-        MutableComponent rollResult = RollingUtil.rollAbility(ability, player);
+        DiceResultPairUtil rollResult = RollingUtil.rollAbility(ability, player);
         AbilityMessage messageBuilder = new AbilityMessage(
                 effectiveDisplayName,
                 targetDisplayName,
                 Component.literal(ability.name()).withStyle(ChatFormatting.AQUA),
-                rollResult,
+                rollResult.getTextResult(),
                 ChatChannels.ROLL,
                 ChatVolumes.SPEECH
         );
@@ -408,9 +614,24 @@ public class ServerPacketHandler {
 
         EncounterServer encounter = FrsMain.ENCOUNTER_STORAGE.get(encounterData.getEncounter());
         if (encounter == null) {
-            FrsAttributesManager.removePlayerFromEncounter(player, encounterData.getEncounter());
+            AttributesManager.removePlayerFromEncounter(player, encounterData.getEncounter());
             MessageSender.sendMessage(messageBuilder, server, player);
         } else if (encounter.primaryAction(player)) {
+            // Send encounter event notification if target is a player
+            if (target instanceof ServerPlayer targetPlayer) {
+                List<UUID> targets = List.of(targetPlayer.getUUID());
+                encounter.setPendingAttack(player.getUUID(), targets, ability);
+                PacketsS2C.sendEncounterEvent(
+                        targetPlayer,
+                        encounter.getEncounterUUID(),
+                        player.getUUID(),
+                        targetPlayer.getUUID(),
+                        effectiveDisplayName.getString(),
+                        EncounterEventType.ATTACK
+                );
+                // Don't send the roll message yet - wait for player response
+                return;
+            }
             MessageSender.sendMessage(messageBuilder, server, player);
         } else {
             player.sendSystemMessage(Component.translatable("frs.text.action.denied").withStyle(ChatFormatting.RED));

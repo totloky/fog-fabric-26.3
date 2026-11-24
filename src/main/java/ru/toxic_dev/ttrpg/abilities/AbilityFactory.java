@@ -1,6 +1,7 @@
 package ru.toxic_dev.ttrpg.abilities;
 
 import ru.toxic_dev.ttrpg.ActionTypes;
+import ru.toxic_dev.ttrpg.DefenseType;
 
 import java.util.EnumMap;
 
@@ -41,7 +42,7 @@ public class AbilityFactory {
     private Ability ability() {
         AbilityCost.Builder builder = new AbilityCost.Builder();
         builder.manaCost(new EnumMap<>(MagicTypes.class));
-        return new Ability(name, type, actionType, formula, range, cooldown, radius, AbilitiesTypes.MAGIC_AIR, builder.build());
+        return new Ability(name, type, actionType, formula, range, cooldown, radius, AbilitiesTypes.MAGIC_AIR, builder.build(), DefenseType.ABILITY_CHECK);
     }
 
 

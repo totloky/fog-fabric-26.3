@@ -8,7 +8,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.player.Player;
 import ru.toxic_dev.ttrpg.attributes.AttributesContainer;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesManager;
+import ru.toxic_dev.ttrpg.attributes.AttributesManager;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -58,13 +58,7 @@ public class AbilityCost {
         if (!hasEnoughActions(container) && hasEnoughMana(container)) {
             return false;
         }
-
-        boolean primaryConsumed = FrsAttributesManager.consumeActionPoint(player, this.actions);
-
-        if (primaryConsumed) {
-            FrsAttributesManager.burnMovementPoints(player);
-        }
-
+        boolean primaryConsumed = AttributesManager.consumeActionPoint(player, this.actions);
         return true;
     }
 

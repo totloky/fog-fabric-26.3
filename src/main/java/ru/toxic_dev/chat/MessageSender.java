@@ -3,7 +3,11 @@ package ru.toxic_dev.chat;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import ru.toxic_dev.chat.enums.ChatChannels;
 import ru.toxic_dev.chat.enums.ChatVolumes;
 import ru.toxic_dev.utils.RolesUtil;
@@ -38,15 +42,16 @@ public class MessageSender {
     /**
      * Sends a chat message to the appropriate recipients based on volume and channel settings.
      * <p>
-     * The sender always receives their own message regardless of channel or volume. Other players
-     * are added based on the resolved audience (radius, world, or GM rules). Additionally, any
-     * online game master with the {@code listener} flag enabled receives the message as well.
+     * If the sender is a {@link ServerPlayer}, they always receive their own message regardless
+     * of channel or volume. Other players are added based on the resolved audience (radius, world,
+     * or GM rules). Additionally, any online game master with the {@code listener} flag enabled
+     * receives the message as well.
      *
      * @param messageBuilder the message builder containing the formatted message and metadata
      * @param server         the Minecraft server instance
-     * @param sender         the player who sent the message
+     * @param sender         the entity who sent the message (if a player, they receive their own copy)
      */
-    public static void sendMessage(Message messageBuilder, MinecraftServer server, ServerPlayer sender) {
+    public static void sendMessage(Message messageBuilder, MinecraftServer server, Entity sender) {
         boolean needRange = true;
         double range = 15.0;
 
@@ -55,7 +60,7 @@ public class MessageSender {
             playerList = PlayerLookup.all(server);
             needRange = false;
         } else if (messageBuilder.getChatVolume() == ChatVolumes.WORLD) {
-            playerList = PlayerLookup.level(sender.level());
+            playerList = PlayerLookup.level((ServerLevel) sender.level());
             needRange = false;
         } else if (messageBuilder.getChatChannel() == ChatChannels.GM) {
             playerList = resolveGmRecipients(server, sender, messageBuilder.getHandledMessage());
@@ -74,18 +79,18 @@ public class MessageSender {
                 default -> range;
             };
 
-            playerList = PlayerLookup.around(sender.level(), sender.position(), range);
+            playerList = PlayerLookup.around((ServerLevel) sender.level(), sender.position(), range);
         }
 
         Set<ServerPlayer> recipients = new HashSet<>(playerList);
         recipients.addAll(resolveListenerRecipients(server));
 
-        sender.sendSystemMessage(messageBuilder.getHandledMessage());
+        if (sender instanceof ServerPlayer serverPlayer) {
+            recipients.add(serverPlayer);
+        }
 
         for (ServerPlayer player : recipients) {
-            if (!player.equals(sender)) {
-                player.sendSystemMessage(messageBuilder.getHandledMessage());
-            }
+            player.sendSystemMessage(messageBuilder.getHandledMessage());
         }
     }
 
@@ -108,22 +113,27 @@ public class MessageSender {
      * Rules:
      * <ul>
      *     <li>Every game master always sees the message.</li>
-     *     <li>If the sender is a game master, non-game-master players mentioned via {@code @Nickname}
-     *         also see the message.</li>
-     *     <li>If the sender is not a game master, mentions are ignored — only game masters see the message.</li>
+     *     <li>If the sender is a game master (i.e., a {@link ServerPlayer} with GM status),
+     *         non-game-master players mentioned via {@code @Nickname} also see the message.</li>
+     *     <li>If the sender is not a game master or not a player, mentions are ignored —
+     *         only game masters see the message.</li>
      * </ul>
      * The sender is not included in the returned collection; their own copy is delivered separately
-     * by {@link #sendMessage(Message, MinecraftServer, ServerPlayer)}.
+     * by {@link #sendMessage(Message, MinecraftServer, Entity)}.
      *
      * @param server  the Minecraft server instance
-     * @param sender  the player who sent the message
+     * @param sender  the entity who sent the message
      * @param message the fully formatted message component
      * @return a collection of players who should receive the message (excluding the sender)
      */
     private static Collection<ServerPlayer> resolveGmRecipients(MinecraftServer server,
-                                                                ServerPlayer sender,
+                                                                Entity sender,
                                                                 Component message) {
-        boolean senderIsGm = RolesUtil.isPlayerGameMaster(sender);
+
+        boolean senderIsGm = false;
+        if (sender instanceof ServerPlayer) {
+            senderIsGm = RolesUtil.isPlayerGameMaster((ServerPlayer) sender);
+        }
         Collection<ServerPlayer> recipients = new ArrayList<>();
 
         for (ServerPlayer player : PlayerLookup.all(server)) {

@@ -16,11 +16,14 @@ import net.minecraft.util.ARGB;
 import org.jetbrains.annotations.Nullable;
 import ru.toxic_dev.gui.enums.Icons;
 
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+
 /**
  * Custom scrollable button widget for use within FrsScrollableWidget.
  * Supports different textures for normal, hovered, and pressed states.
  */
-public class FrsScrollableButtonWidget extends Button {
+public class ScrollableButtonWidget extends Button {
     protected OnPress onPress;
     protected Identifier texture;
     protected int textureWidth, textureHeight;
@@ -28,41 +31,36 @@ public class FrsScrollableButtonWidget extends Button {
     protected int v, vHovered, vPushed;
     protected int x, y;
     protected int canvasWidth, canvasHeight;
-    protected FrsScrollableWidget motherWidget;
+    protected ScrollableWidget motherWidget;
     protected boolean hasHoveredTexture;
     protected boolean hasPushedTexture;
     private boolean isPushed = false;
     private Icons icon = null;
 
-    public static FrsScrollableButtonWidget.Builder builder(Component message, FrsScrollableButtonWidget.OnPress onPress) {
-        return new FrsScrollableButtonWidget.Builder(message, onPress);
+    public static ScrollableButtonWidget.Builder builder(Component message, ScrollableButtonWidget.OnPress onPress) {
+        return new ScrollableButtonWidget.Builder(message, onPress);
     }
 
-    protected FrsScrollableButtonWidget(int x, int y, int width, int height,
-                                        Identifier texture,
-                                        int textureWidth, int textureHeight, int u, int v, int uPushed, int vPushed, int uHovered, int vHovered,
-                                        int canvasWidth, int canvasHeight,
-                                        boolean hasHoveredTexture, boolean hasPushedTexture,
-                                        Component message, OnPress onPress, FrsScrollableWidget motherWidget, Icons icon) {
-        super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
-        this.onPress = onPress;
-        this.texture = texture;
-        this.textureWidth = textureWidth;
-        this.textureHeight = textureHeight;
-        this.x = x;
-        this.y = y;
-        this.u = u;
-        this.uHovered = uHovered;
-        this.uPushed = uPushed;
-        this.v = v;
-        this.vHovered = vHovered;
-        this.vPushed = vPushed;
-        this.hasHoveredTexture = hasHoveredTexture;
-        this.hasPushedTexture = hasPushedTexture;
-        this.motherWidget = motherWidget;
-        this.icon = icon;
-        this.canvasWidth = canvasWidth;
-        this.canvasHeight = canvasHeight;
+    protected ScrollableButtonWidget(Builder builder) {
+        super(builder.x, builder.y, builder.width, builder.height, builder.message, builder.onPress, DEFAULT_NARRATION);
+        this.onPress = builder.onPress;
+        this.texture = builder.texture;
+        this.textureWidth = builder.textureWidth;
+        this.textureHeight = builder.textureHeight;
+        this.x = builder.x;
+        this.y = builder.y;
+        this.u = builder.u;
+        this.uHovered = builder.uHovered;
+        this.uPushed = builder.uPushed;
+        this.v = builder.v;
+        this.vHovered = builder.vHovered;
+        this.vPushed = builder.vPushed;
+        this.hasHoveredTexture = builder.hasHoveredTexture;
+        this.hasPushedTexture = builder.hasPushedTexture;
+        this.motherWidget = builder.motherWidget;
+        this.icon = builder.icon;
+        this.canvasWidth = builder.canvasWidth;
+        this.canvasHeight = builder.canvasHeight;
     }
 
     @Override
@@ -128,33 +126,33 @@ public class FrsScrollableButtonWidget extends Button {
     @Environment(EnvType.CLIENT)
     public static class Builder {
         private final Component message;
-        private final FrsScrollableButtonWidget.OnPress onPress;
+        private final ScrollableButtonWidget.OnPress onPress;
         @Nullable
         private Tooltip tooltip;
         private int x, y, width, height;
         private int textureWidth, textureHeight, u, v, uPushed, vPushed, uHovered, vHovered;
         private boolean hasHoveredTexture, hasPushedTexture;
         private Identifier texture;
-        private FrsScrollableWidget motherWidget;
+        private ScrollableWidget motherWidget;
         private Icons icon;
         private int canvasWidth, canvasHeight;
 
-        public Builder(Component message, FrsScrollableButtonWidget.OnPress onPress) {
+        public Builder(Component message, ScrollableButtonWidget.OnPress onPress) {
             this.message = message;
             this.onPress = onPress;
         }
 
-        public FrsScrollableButtonWidget.Builder texture(Identifier identifier) {
+        public ScrollableButtonWidget.Builder texture(Identifier identifier) {
             this.texture = identifier;
             return this;
         }
 
-        public FrsScrollableButtonWidget.Builder icon(@Nullable Icons icon) {
+        public ScrollableButtonWidget.Builder icon(@Nullable Icons icon) {
             this.icon = icon;
             return this;
         }
 
-        public FrsScrollableButtonWidget.Builder texturePosition(int u, int v, int uPushed, int vPushed, int uHovered, int vHovered) {
+        public ScrollableButtonWidget.Builder texturePosition(int u, int v, int uPushed, int vPushed, int uHovered, int vHovered) {
             this.u = u;
             this.v = v;
             this.uPushed = uPushed;
@@ -164,54 +162,52 @@ public class FrsScrollableButtonWidget extends Button {
             return this;
         }
 
-        public FrsScrollableButtonWidget.Builder availableStatus(boolean hasHoveredTexture, boolean hasPushedTexture) {
+        public ScrollableButtonWidget.Builder availableStatus(boolean hasHoveredTexture, boolean hasPushedTexture) {
             this.hasHoveredTexture = hasHoveredTexture;
             this.hasPushedTexture = hasPushedTexture;
             return this;
         }
 
-        public FrsScrollableButtonWidget.Builder position(int x, int y) {
+        public ScrollableButtonWidget.Builder position(int x, int y) {
             this.x = x;
             this.y = y;
             return this;
         }
 
-        public FrsScrollableButtonWidget.Builder size(int width, int height) {
+        public ScrollableButtonWidget.Builder size(int width, int height) {
             this.width = width;
             this.height = height;
             return this;
         }
 
-        public FrsScrollableButtonWidget.Builder motherWidget(FrsScrollableWidget motherWidget) {
+        public ScrollableButtonWidget.Builder motherWidget(ScrollableWidget motherWidget) {
             this.motherWidget = motherWidget;
             return this;
         }
 
-        public FrsScrollableButtonWidget.Builder textureSize(int textureWidth, int textureHeight) {
+        public ScrollableButtonWidget.Builder textureSize(int textureWidth, int textureHeight) {
             this.textureWidth = textureWidth;
             this.textureHeight = textureHeight;
             return this;
         }
 
-        public FrsScrollableButtonWidget.Builder canvas(int canvasWidth, int canvasHeight) {
+        public ScrollableButtonWidget.Builder canvas(int canvasWidth, int canvasHeight) {
             this.canvasWidth = canvasWidth;
             this.canvasHeight = canvasHeight;
             return this;
         }
 
-        public FrsScrollableButtonWidget.Builder dimensions(int x, int y, int width, int height) {
+        public ScrollableButtonWidget.Builder dimensions(int x, int y, int width, int height) {
             return this.position(x, y).size(width, height);
         }
 
-        public FrsScrollableButtonWidget.Builder tooltip(@Nullable Tooltip tooltip) {
+        public ScrollableButtonWidget.Builder tooltip(@Nullable Tooltip tooltip) {
             this.tooltip = tooltip;
             return this;
         }
 
-        public FrsScrollableButtonWidget build() {
-            FrsScrollableButtonWidget buttonWidget = new FrsScrollableButtonWidget(this.x, this.y, this.width, this.height,
-                    this.texture, this.textureWidth, this.textureHeight, this.u, this.v, this.uPushed, this.vPushed, this.uHovered, this.vHovered,
-                    this.canvasWidth, this.canvasHeight, this.hasHoveredTexture, this.hasPushedTexture, this.message, this.onPress, this.motherWidget, this.icon);
+        public ScrollableButtonWidget build() {
+            ScrollableButtonWidget buttonWidget = new ScrollableButtonWidget(this);
             if (this.tooltip != null) {
                 buttonWidget.setTooltip(this.tooltip);
             }
@@ -221,11 +217,11 @@ public class FrsScrollableButtonWidget extends Button {
 
     @Environment(EnvType.CLIENT)
     public interface OnPress extends Button.OnPress {
-        void onPress(FrsScrollableButtonWidget var1);
+        void onPress(ScrollableButtonWidget var1);
 
         @Override
         default void onPress(Button button) {
-            if (button instanceof FrsScrollableButtonWidget frsButton) {
+            if (button instanceof ScrollableButtonWidget frsButton) {
                 onPress(frsButton);
             }
         }

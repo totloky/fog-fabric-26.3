@@ -7,6 +7,7 @@ import com.mojang.serialization.Codec;
  */
 public enum ActionTypes {
     ATTACK,
+    DEFENCE,
     HEAL;
 
     /**

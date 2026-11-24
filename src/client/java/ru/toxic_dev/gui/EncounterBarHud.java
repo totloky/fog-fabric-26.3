@@ -10,6 +10,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import ru.toxic_dev.FrsClient;
+import ru.toxic_dev.gui.utils.GuiUtils;
 import ru.toxic_dev.ttrpg.EncounterClient;
 import ru.toxic_dev.ttrpg.attributes.EncounterData;
 import ru.toxic_dev.utils.accessors.PlayerFieldsAccessorUtil;
@@ -62,12 +63,7 @@ public class EncounterBarHud {
 
             if (!entities.isEmpty()) {
                 EncounterEntityImage image = entities.get(imageIndex);
-                if (image.getEntityType().equals(EncounterEntityTypes.PLAYER)) {
-                    Entity p = Minecraft.getInstance().level.getEntity(image.getEntityUuid());
-                    if (p instanceof Player playerEntity) {
-                        renderPlayerHead(graphics, playerEntity, startX + 1, 15, 8);
-                    }
-                }
+                GuiUtils.renderEntityIcon(graphics, image, startX + 1, 15, 8);
             }
 
             if (i == 8 && entities.size() > 9) {
@@ -76,16 +72,5 @@ public class EncounterBarHud {
             }
             startX += 26;
         }
-    }
-
-    private static void renderPlayerHead(GuiGraphicsExtractor graphics, Player player, int x, int y, int size) {
-        Minecraft client = Minecraft.getInstance();
-        client.getSkinManager().get(player.getGameProfile())
-            .thenAccept(playerSkin -> {
-                if (playerSkin.isPresent()) {
-                    Identifier skinTexture = playerSkin.get().body().texturePath();
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, skinTexture, x, y, size, size, 16, 16, 8, 8, 64, 64);
-                }
-            });
     }
 }

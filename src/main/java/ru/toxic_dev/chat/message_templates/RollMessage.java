@@ -1,8 +1,9 @@
-package ru.toxic_dev.chat;
+package ru.toxic_dev.chat.message_templates;
 
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
+import ru.toxic_dev.chat.Message;
 import ru.toxic_dev.chat.enums.ChatChannels;
 import ru.toxic_dev.chat.enums.ChatVolumes;
 

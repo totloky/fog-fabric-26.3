@@ -4,10 +4,21 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import ru.toxic_dev.chat.MessageSender;
+import ru.toxic_dev.chat.enums.ChatChannels;
+import ru.toxic_dev.chat.enums.ChatVolumes;
+import ru.toxic_dev.chat.message_templates.DamageMessage;
+import ru.toxic_dev.chat.message_templates.WeaponMessage;
+import ru.toxic_dev.data_components.DataComponents;
 import ru.toxic_dev.network.common.PacketsS2C;
-import ru.toxic_dev.utils.accessors.AttributesAccessor;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesManager;
+import ru.toxic_dev.ttrpg.ActionTypes;
+import ru.toxic_dev.ttrpg.DefenseType;
+import ru.toxic_dev.ttrpg.abilities.Ability;
+import ru.toxic_dev.ttrpg.attributes.StrictStats;
+import ru.toxic_dev.utils.DiceResultPairUtil;
+import ru.toxic_dev.utils.RollingUtil;
+import ru.toxic_dev.ttrpg.attributes.AttributesManager;
 
 import java.util.*;
 
@@ -24,7 +35,13 @@ public class EncounterServer implements Encounter {
     public UUID encounterUUID;
     public List<UUID> gmUuidList;
     public MinecraftServer server;
-    private EncounterAction currentAction;
+    private List<UUID> pendingAttackTargets;
+    private UUID pendingAttackAttacker;
+    private ItemStack pendingAttackWeapon;
+    private Ability pendingAttackAbility;
+    private EncounterState currentState;
+    private Set<UUID> pendingRolls;
+    private Map<UUID, Integer> initiativeRolls;
 
     /**
      * Creates a new encounter session with the specified Game Master.
@@ -37,6 +54,9 @@ public class EncounterServer implements Encounter {
         this.gmUuidList = new ArrayList<>();
         this.gmUuidList.add(gm.getUUID());
         this.server = server;
+        this.currentState = EncounterState.POPULATING;
+        this.pendingRolls = new HashSet<>();
+        this.initiativeRolls = new HashMap<>();
     }
 
     /**
@@ -45,14 +65,14 @@ public class EncounterServer implements Encounter {
      */
     public void nextTurn() {
         if (encounterImages.getFirst().entityType.equals(EncounterEntityTypes.PLAYER)) {
-            FrsAttributesManager.onEncounterTurnEnd(server.getPlayerList().getPlayer(encounterImages.getFirst().getEntityUuid()));
+            AttributesManager.onEncounterTurnEnd(server.getPlayerList().getPlayer(encounterImages.getFirst().getEntityUuid()));
         }
 
         EncounterEntityImage entity = this.encounterImages.removeFirst();
         this.encounterImages.addLast(entity);
 
         if (encounterImages.getFirst().entityType.equals(EncounterEntityTypes.PLAYER)) {
-            FrsAttributesManager.onEncounterTurnStart(server.getPlayerList().getPlayer(encounterImages.getFirst().getEntityUuid()));
+            AttributesManager.onEncounterTurnStart(server.getPlayerList().getPlayer(encounterImages.getFirst().getEntityUuid()));
         }
         PacketsS2C.sendEncounterContent(this, getRecipients());
     }
@@ -63,7 +83,7 @@ public class EncounterServer implements Encounter {
     public void startEncounter() {
         this.inProgress = true;
         for (ServerPlayer player: getRecipients()) {
-            FrsAttributesManager.startPlayerEncounter(player, this.encounterUUID);
+            AttributesManager.startPlayerEncounter(player, this.encounterUUID);
         }
     }
 
@@ -106,27 +126,7 @@ public class EncounterServer implements Encounter {
 
     public boolean primaryAction(Entity entity) {
         if (checkTurn(entity.getUUID())) {
-            // Handle both Player and LivingEntity
-            if (entity instanceof Player player) {
-                boolean consumed = FrsAttributesManager.consumeActionPoint(player, 1);
-                if (consumed) {
-                    FrsAttributesManager.burnMovementPoints(player);
-                }
-                return consumed;
-            } else if (entity instanceof LivingEntity livingEntity && entity instanceof AttributesAccessor accessor) {
-                // For LivingEntity with attributes, manually consume action points
-                var container = accessor.frs$getAttributes();
-                if (container != null && container.getEncounterData() != null) {
-                    float actionPoints = container.getEncounterData().getActions();
-                    if (actionPoints >= 1) {
-                        container.getEncounterData().setActions(actionPoints - 1);
-                        // Burn movement points
-                        container.getEncounterData().setMovementPoints(0);
-                        return true;
-                    }
-                }
-                return false;
-            }
+            return AttributesManager.consumeActionPoint((LivingEntity) entity, 1);
         }
         return false;
     }
@@ -160,6 +160,106 @@ public class EncounterServer implements Encounter {
     }
 
     /**
+     * Sets the pending attack state for a weapon attack, indicating that an attack is awaiting player response.
+     *
+     * @param attackerUuid the UUID of the attacking entity
+     * @param targetUuids the list of UUIDs of the target entities
+     * @param weapon the weapon being used for the attack
+     */
+    public void setPendingAttack(UUID attackerUuid, List<UUID> targetUuids, ItemStack weapon) {
+        this.pendingAttackAttacker = attackerUuid;
+        this.pendingAttackTargets = new ArrayList<>(targetUuids);
+        this.pendingAttackWeapon = weapon;
+        this.pendingAttackAbility = null;
+        changeState(EncounterState.WAITING_FOR_ATTACK);
+        this.pendingRolls.clear();
+        this.pendingRolls.addAll(targetUuids);
+    }
+
+    /**
+     * Sets the pending attack state for an ability attack, indicating that an attack is awaiting player response.
+     *
+     * @param attackerUuid the UUID of the attacking entity
+     * @param targetUuids the list of UUIDs of the target entities
+     * @param ability the ability being used for the attack
+     */
+    public void setPendingAttack(UUID attackerUuid, List<UUID> targetUuids, Ability ability) {
+        this.pendingAttackAttacker = attackerUuid;
+        this.pendingAttackTargets = new ArrayList<>(targetUuids);
+        this.pendingAttackWeapon = null;
+        this.pendingAttackAbility = ability;
+        changeState(EncounterState.WAITING_FOR_ATTACK);
+        this.pendingRolls.clear();
+        this.pendingRolls.addAll(targetUuids);
+    }
+
+    /**
+     * Clears the pending attack state.
+     */
+    public void clearPendingAttack() {
+        this.pendingAttackAttacker = null;
+        this.pendingAttackTargets = null;
+        this.pendingAttackWeapon = null;
+        this.pendingAttackAbility = null;
+        changeState(EncounterState.NORMAL);
+        this.pendingRolls.clear();
+    }
+
+    /**
+     * Returns whether there is a pending attack awaiting response.
+     *
+     * @return true if an attack is pending, false otherwise
+     */
+    public boolean hasPendingAttack() {
+        return pendingAttackTargets != null && !pendingAttackTargets.isEmpty() && pendingAttackAttacker != null;
+    }
+
+    /**
+     * Returns the list of UUIDs of the pending attack targets.
+     *
+     * @return the list of target UUIDs, or null if no pending attack
+     */
+    public List<UUID> getPendingAttackTargets() {
+        return pendingAttackTargets;
+    }
+
+    /**
+     * Returns the UUID of the pending attack attacker.
+     *
+     * @return the attacker UUID, or null if no pending attack
+     */
+    public UUID getPendingAttackAttacker() {
+        return pendingAttackAttacker;
+    }
+
+    /**
+     * Returns the weapon being used in the pending attack.
+     *
+     * @return the weapon ItemStack, or null if no pending attack or if ability is used
+     */
+    public ItemStack getPendingAttackWeapon() {
+        return pendingAttackWeapon;
+    }
+
+    /**
+     * Returns the ability being used in the pending attack.
+     *
+     * @return the Ability, or null if no pending attack or if weapon is used
+     */
+    public Ability getPendingAttackAbility() {
+        return pendingAttackAbility;
+    }
+
+    /**
+     * Returns whether the pending attack uses a weapon (vs ability).
+     *
+     * @return true if weapon attack, false if ability attack or no pending attack
+     */
+    public boolean isWeaponAttack() {
+        return pendingAttackWeapon != null;
+    }
+
+    /**
      * Refreshes the list of encounter players based on current entity images.
      * Unmarks players who are no longer in the encounter and marks new ones.
      */
@@ -181,15 +281,96 @@ public class EncounterServer implements Encounter {
         this.encounterPlayers = new ArrayList<>(newEncounterPlayers);
     }
 
+    public void processAttackWithDefence(LivingEntity source, LivingEntity target) {
+        DefenseType defenseType;
+        if (this.isWeaponAttack()) {
+            defenseType = this.getPendingAttackWeapon().get(DataComponents.WEAPON_DATA).data().getDefenseType();
+        } else {
+            defenseType = this.getPendingAttackAbility().defenseType();
+        }
+
+        switch (defenseType) {
+            case DEFENCE:
+                DiceResultPairUtil attackRoll = RollingUtil.rollWeaponAttack(this.getPendingAttackWeapon(), source);
+                DiceResultPairUtil defenceRoll = RollingUtil.rollWeaponAttack(target.getActiveItem(), target);
+                WeaponMessage weaponAttackMessage  = new WeaponMessage(
+                        source.getDisplayName(),
+                        target.getDisplayName(),
+                        pendingAttackWeapon.getStyledHoverName(),
+                        attackRoll.getTextResult(),
+                        ActionTypes.ATTACK,
+                        ChatChannels.ROLL,
+                        ChatVolumes.SPEECH
+                );
+                WeaponMessage weaponDefenceMessage = new WeaponMessage(
+                        source.getDisplayName(),
+                        target.getDisplayName(),
+                        pendingAttackWeapon.getStyledHoverName(),
+                        defenceRoll.getTextResult(),
+                        ActionTypes.DEFENCE,
+                        ChatChannels.ROLL,
+                        ChatVolumes.SPEECH
+                );
+                MessageSender.sendMessage(weaponAttackMessage, server, source);
+                MessageSender.sendMessage(weaponDefenceMessage, server, target);
+                if (attackRoll.getResultNumber() > defenceRoll.getResultNumber()) {
+                    DiceResultPairUtil damageRoll = RollingUtil.rollWeaponDamage(pendingAttackWeapon, source);
+                    DamageMessage message = new DamageMessage(
+                            source.getDisplayName(),
+                            target.getDisplayName(),
+                            pendingAttackWeapon.getStyledHoverName(),
+                            damageRoll.getTextResult(),
+                            ChatChannels.ROLL,
+                            ChatVolumes.SPEECH
+                    );
+                    MessageSender.sendMessage(message, server, source);
+                }
+                break;
+            case SAVING_THROW:
+                int stresult = RollingUtil.rollStat(StrictStats.FLAIR, target).getResultNumber();
+                break;
+            case ABILITY_CHECK:
+                int acresult = RollingUtil.rollStat(StrictStats.MIND, target).getResultNumber();
+                break;
+        }
+
+    }
+
+    public void processAttackWithoutDefence(LivingEntity source, LivingEntity target) {
+        DefenseType defenseType;
+        if (this.isWeaponAttack()) {
+            defenseType = this.getPendingAttackWeapon().get(DataComponents.WEAPON_DATA).data().getDefenseType();
+        } else {
+            defenseType = this.getPendingAttackAbility().defenseType();
+        }
+
+        DiceResultPairUtil damageRoll;
+
+        switch (defenseType) {
+            case DEFENCE:
+                damageRoll = RollingUtil.rollWeaponDamage(this.getPendingAttackWeapon(), source);
+                break;
+            case SAVING_THROW:
+                damageRoll = RollingUtil.rollAbility(this.getPendingAttackWeapon(), source);
+                break;
+            case ABILITY_CHECK:
+
+                break;
+        }
+
+
+
+    }
+
     /**
      * Marks a player as participating in this encounter by updating their attributes.
      *
      * @param player the ServerPlayer to mark
      */
     public void markPlayer(ServerPlayer player) {
-        FrsAttributesManager.placePlayerInEncounter(player, this.encounterUUID);
+        AttributesManager.placePlayerInEncounter(player, this.encounterUUID);
         if (this.inProgress) {
-            FrsAttributesManager.startPlayerEncounter(player, this.encounterUUID);
+            AttributesManager.startPlayerEncounter(player, this.encounterUUID);
         }
     }
 
@@ -199,7 +380,7 @@ public class EncounterServer implements Encounter {
      * @param player the ServerPlayer to unmark
      */
     public void unmarkPlayer(ServerPlayer player) {
-        FrsAttributesManager.removePlayerFromEncounter(player, this.encounterUUID);
+        AttributesManager.removePlayerFromEncounter(player, this.encounterUUID);
     }
 
     /**
@@ -210,7 +391,7 @@ public class EncounterServer implements Encounter {
     public void unmarkPlayers(List<ServerPlayer> players) {
         if (encounterPlayers != null) {
             for (ServerPlayer player: players) {
-                FrsAttributesManager.removePlayerFromEncounter(player, this.encounterUUID);
+                AttributesManager.removePlayerFromEncounter(player, this.encounterUUID);
             }
         }
     }
@@ -297,5 +478,180 @@ public class EncounterServer implements Encounter {
      */
     public List<UUID> getGmUuidList() {
         return this.gmUuidList;
+    }
+
+    /**
+     * Returns the current state of the encounter.
+     *
+     * @return the current EncounterState
+     */
+    public EncounterState getCurrentState() {
+        return this.currentState;
+    }
+
+    /**
+     * Sets the encounter to wait for initiative rolls from the specified players.
+     *
+     * @param playerUuids the list of player UUIDs who need to roll initiative
+     */
+    public void waitForInitiative(List<UUID> playerUuids) {
+        changeState(EncounterState.WAITING_FOR_INITIATIVE);
+        this.pendingRolls.clear();
+        this.pendingRolls.addAll(playerUuids);
+    }
+
+    /**
+     * Sets the encounter to wait for saving throws from the specified players.
+     *
+     * @param playerUuids the list of player UUIDs who need to make saving throws
+     */
+    public void waitForSavingThrow(List<UUID> playerUuids) {
+        changeState(EncounterState.WAITING_FOR_SAVING_THROW);
+        this.pendingRolls.clear();
+        this.pendingRolls.addAll(playerUuids);
+    }
+
+    /**
+     * Sets the encounter to wait for ability checks from the specified players.
+     *
+     * @param playerUuids the list of player UUIDs who need to make ability checks
+     */
+    public void waitForAbilityCheck(List<UUID> playerUuids) {
+        changeState(EncounterState.WAITING_FOR_ABILITY_CHECK);
+        this.pendingRolls.clear();
+        this.pendingRolls.addAll(playerUuids);
+    }
+
+    /**
+     * Sets the encounter to wait for attack rolls from the specified players.
+     *
+     * @param playerUuids the list of player UUIDs who need to make attack rolls
+     */
+    public void waitForAttack(List<UUID> playerUuids) {
+        changeState(EncounterState.WAITING_FOR_ATTACK);
+        this.pendingRolls.clear();
+        this.pendingRolls.addAll(playerUuids);
+    }
+
+    /**
+     * Resets the encounter to normal state, clearing all pending rolls.
+     */
+    public void resetToNormal() {
+        changeState(EncounterState.NORMAL);
+        this.pendingRolls.clear();
+    }
+
+    /**
+     * Marks a player's roll as completed.
+     *
+     * @param playerUuid the UUID of the player who completed their roll
+     * @return true if all pending rolls are now complete, false otherwise
+     */
+    public boolean completeRoll(UUID playerUuid) {
+        this.pendingRolls.remove(playerUuid);
+        return this.pendingRolls.isEmpty();
+    }
+
+    /**
+     * Returns whether the specified player has a pending roll.
+     *
+     * @param playerUuid the UUID of the player to check
+     * @return true if the player has a pending roll, false otherwise
+     */
+    public boolean hasPendingRoll(UUID playerUuid) {
+        return this.pendingRolls.contains(playerUuid);
+    }
+
+    /**
+     * Returns whether all pending rolls have been completed.
+     *
+     * @return true if no rolls are pending, false otherwise
+     */
+    public boolean allRollsComplete() {
+        return this.pendingRolls.isEmpty();
+    }
+
+    /**
+     * Returns the list of players with pending rolls.
+     *
+     * @return a Set of UUIDs for players who still need to roll
+     */
+    public Set<UUID> getPendingRolls() {
+        return new HashSet<>(this.pendingRolls);
+    }
+
+    /**
+     * Adds an entity to the set of pending rolls.
+     *
+     * @param entityUuid the UUID of the entity that needs to complete a roll
+     */
+    public void addPendingRoll(UUID entityUuid) {
+        this.pendingRolls.add(entityUuid);
+    }
+
+    /**
+     * Starts the initiative roll phase for this encounter.
+     * Sets the state to WAITING_FOR_INITIATIVE and adds all entity UUIDs to pending rolls.
+     */
+    public void startInitiativePhase() {
+        changeState(EncounterState.WAITING_FOR_INITIATIVE);
+        this.pendingRolls.clear();
+        this.initiativeRolls.clear();
+        for (EncounterEntityImage image : encounterImages) {
+            this.pendingRolls.add(image.getEntityUuid());
+        }
+    }
+
+    /**
+     * Records an initiative roll for a specific entity.
+     *
+     * @param entityUuid the UUID of the entity
+     * @param initiativeValue the initiative roll result
+     */
+    public void recordInitiativeRoll(UUID entityUuid, int initiativeValue) {
+        this.initiativeRolls.put(entityUuid, initiativeValue);
+        this.pendingRolls.remove(entityUuid);
+        if (allInitiativeRollsComplete()) {
+            changeState(EncounterState.WAITING_FOR_START);
+        }
+    }
+
+    /**
+     * Changes the current state of the encounter.
+     *
+     * @param state the new state to set
+     */
+    public void changeState(EncounterState state) {
+        this.currentState = state;
+        PacketsS2C.sendEncounterState(this.getRecipients(), this.getEncounterUUID(), this.getCurrentState());
+    }
+
+    /**
+     * Returns whether all initiative rolls have been completed.
+     *
+     * @return true if all rolls are complete, false otherwise
+     */
+    public boolean allInitiativeRollsComplete() {
+        return this.pendingRolls.isEmpty();
+    }
+
+    /**
+     * Returns the map of initiative rolls.
+     *
+     * @return a Map of entity UUIDs to their initiative values
+     */
+    public Map<UUID, Integer> getInitiativeRolls() {
+        return new HashMap<>(this.initiativeRolls);
+    }
+
+    /**
+     * Sorts the encounter images by initiative in descending order (highest first).
+     */
+    public void sortByInitiative() {
+        encounterImages.sort((a, b) -> {
+            int initiativeA = initiativeRolls.getOrDefault(a.getEntityUuid(), 0);
+            int initiativeB = initiativeRolls.getOrDefault(b.getEntityUuid(), 0);
+            return Integer.compare(initiativeB, initiativeA);
+        });
     }
 }

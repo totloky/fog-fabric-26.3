@@ -3,14 +3,14 @@ package ru.toxic_dev.commands;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
 import net.minecraft.server.level.ServerPlayer;
 import ru.toxic_dev.chat.MessageSender;
-import ru.toxic_dev.chat.RollMessage;
+import ru.toxic_dev.chat.message_templates.RollMessage;
 import ru.toxic_dev.chat.enums.ChatChannels;
 import ru.toxic_dev.chat.enums.ChatVolumes;
+import ru.toxic_dev.utils.DiceResultPairUtil;
 import ru.toxic_dev.utils.RolesUtil;
 import ru.toxic_dev.utils.RollingUtil;
 import ru.toxic_dev.utils.ServerControlUtil;
@@ -35,8 +35,8 @@ public class CommandRoll {
                         return 1;
                     }).then(Commands.argument("expression", StringArgumentType.string()).executes(context -> {
                         final String expression = StringArgumentType.getString(context, "expression");
-                        MutableComponent mutableText = RollingUtil.rollExpression(expression);
-                        if (mutableText == null) {
+                        DiceResultPairUtil rollResult = RollingUtil.rollExpression(expression);
+                        if (rollResult == null) {
                             context.getSource()
                                     .sendSystemMessage(
                                             Component.translatable("frs.text.command.wrong_formula").withStyle(ChatFormatting.RED));
@@ -45,7 +45,7 @@ public class CommandRoll {
                             Component effectiveDisplayName = ServerControlUtil.getEffectiveDisplayName(player);
                             RollMessage rollMessageBuilder = new RollMessage(
                                     effectiveDisplayName,
-                                    mutableText,
+                                    rollResult.getTextResult(),
                                     ChatChannels.ROLL,
                                     ChatVolumes.SPEECH);
                             MessageSender.sendMessage(rollMessageBuilder, context.getSource().getServer(), player);

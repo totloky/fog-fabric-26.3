@@ -1,22 +1,27 @@
 package ru.toxic_dev.network;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.network.chat.Component;
 import ru.toxic_dev.FrsClient;
 import ru.toxic_dev.entity_helper.EntityAttributesCache;
+import ru.toxic_dev.gui.DecisionEventScreen;
 import ru.toxic_dev.gui.EncounterScreen;
 import ru.toxic_dev.gui.EncountersListScreen;
 import ru.toxic_dev.gui.EntityAttributesAssignScreen;
 import ru.toxic_dev.gui.PlayerPickUpScreen;
 import ru.toxic_dev.network.common.payloads.server.*;
+import ru.toxic_dev.network.common.payloads.server.EncounterEventPayloadS2C;
 import ru.toxic_dev.ttrpg.EncounterClient;
 import ru.toxic_dev.ttrpg.attributes.EncounterData;
 import ru.toxic_dev.ttrpg.attributes.AttributesContainer;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesManager;
+import ru.toxic_dev.ttrpg.attributes.AttributesManager;
+import ru.toxic_dev.ttrpg.encounter.EncounterState;
 import ru.toxic_dev.utils.accessors.PlayerFieldsAccessorUtil;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -42,6 +47,7 @@ public class ClientPacketHandler {
                     if (!FrsClient.CLIENT_ENCOUNTERS.containsKey(encounterUUID)) {
                         EncounterClient encounter = new EncounterClient(entityImages, gmUuids.contains(context.client().player.getUUID()), encounterUUID);
                         encounter.setInProgress(payload.inProgress());
+                        encounter.setCurrentState(payload.state());
                         EncounterData encounterData = PlayerFieldsAccessorUtil.getAttributes(context.player()).getEncounterData();
                         if (payload.inProgress()
                                 && !encounterData.isEncounterInProgress()
@@ -66,6 +72,7 @@ public class ClientPacketHandler {
                             }
                         }
                         FrsClient.CLIENT_ENCOUNTERS.get(encounterUUID).refillEncounterEntities(entityImages);
+                        FrsClient.CLIENT_ENCOUNTERS.get(encounterUUID).setCurrentState(payload.state());
                     }
                 }));
 
@@ -143,12 +150,12 @@ public class ClientPacketHandler {
 
         ClientPlayNetworking.registerGlobalReceiver(PlayerStrictAttributePayloadS2C.TYPE,
                 (payload, context) -> context.client().execute(() -> {
-                    FrsAttributesManager.updateStrictStat(context.player(), payload.stat(), payload.value());
+                    AttributesManager.updateStrictStat(context.player(), payload.stat(), payload.value());
                 }));
 
         ClientPlayNetworking.registerGlobalReceiver(PlayerBoundedAttributePayloadS2C.TYPE,
                 (payload, context) -> context.client().execute(() -> {
-                    FrsAttributesManager.updateBoundedStat(context.player(), payload.stat(), payload.value());
+                    AttributesManager.updateBoundedStat(context.player(), payload.stat(), payload.value());
                 }));
 
         ClientPlayNetworking.registerGlobalReceiver(PlayerAbilitiesPayloadS2C.TYPE,
@@ -173,6 +180,53 @@ public class ClientPacketHandler {
                         ((EntityAttributesAssignScreen) context.client().gui.screen()).updateWithResponse(payload.attributes());
                     }
                     FrsClient.ENTITY_ATTRIBUTES_CACHE = new EntityAttributesCache(payload.attributes(), payload.abilities(), payload.entityUuid());
+                }));
+
+        // Encounter event receiver - shows modal dialog when player needs to respond to an event
+        ClientPlayNetworking.registerGlobalReceiver(EncounterEventPayloadS2C.TYPE,
+                (payload, context) -> context.client().execute(() -> {
+                    Component sourceName = Component.literal(payload.sourceName());
+
+                    DecisionEventScreen eventScreen = new DecisionEventScreen(
+                            context.client().gui.screen(),
+                            sourceName,
+                            payload.eventType(),
+                            payload.encounterUuid(),
+                            payload.sourceUuid(),
+                            payload.targetUuid()
+                    );
+
+                    context.client().setScreenAndShow(eventScreen);
+                }));
+
+        // Initiative roll result receiver - updates GM's view of initiative rolls
+        ClientPlayNetworking.registerGlobalReceiver(InitiativeRollResultPayloadS2C.TYPE,
+                (payload, context) -> context.client().execute(() -> {
+                    EncounterClient encounter = FrsClient.CLIENT_ENCOUNTERS.get(payload.encounterUUID());
+                    if (encounter != null) {
+                        encounter.clearInitiativeRolls();
+                        for (Map.Entry<UUID, Integer> entry : payload.initiativeRolls().entrySet()) {
+                            encounter.setInitiativeRoll(entry.getKey(), entry.getValue());
+                        }
+                        // Rebuild widgets to update button state based on selection
+                        if (context.client().gui.screen() instanceof EncounterScreen) {
+                            ((EncounterScreen) context.client().gui.screen()).externalRebuildWidgets();
+                        }
+                    }
+                }));
+
+        // Encounter state receiver - updates encounter state
+        ClientPlayNetworking.registerGlobalReceiver(EncounterStatePayloadS2C.TYPE,
+                (payload, context) -> context.client().execute(() -> {
+                    EncounterClient encounter = FrsClient.CLIENT_ENCOUNTERS.get(payload.encounterUUID());
+                    if (encounter != null) {
+                        encounter.setCurrentState(payload.state());
+                        if (payload.state().equals(EncounterState.WAITING_FOR_INITIATIVE) || payload.state().equals(EncounterState.WAITING_FOR_START)) {
+                            if (context.client().gui.screen() instanceof EncounterScreen) {
+                                ((EncounterScreen) context.client().gui.screen()).externalRebuildWidgets();
+                            }
+                        }
+                    }
                 }));
     }
 }

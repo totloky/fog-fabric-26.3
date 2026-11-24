@@ -10,13 +10,13 @@ import ru.toxic_dev.data_components.ItemWeightComponent;
 import ru.toxic_dev.effects.Effects;
 import ru.toxic_dev.ttrpg.attributes.AttributesContainer;
 import ru.toxic_dev.ttrpg.attributes.BoundedStats;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesManager;
+import ru.toxic_dev.ttrpg.attributes.AttributesManager;
 import ru.toxic_dev.utils.accessors.PlayerFieldsAccessorUtil;
 
 public class ServerWeightManager {
     public static void handleWeight(Player player, Inventory inventory) {
         float weight = calculateInventoryWeight(inventory);
-        FrsAttributesManager.updateBoundedStat(player, BoundedStats.WEIGHT, (int) weight);
+        AttributesManager.updateBoundedStat(player, BoundedStats.WEIGHT, (int) weight);
     }
 
 

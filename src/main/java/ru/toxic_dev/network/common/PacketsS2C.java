@@ -7,12 +7,16 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.server.level.ServerPlayer;
 import ru.toxic_dev.network.common.payloads.client.*;
 import ru.toxic_dev.network.common.payloads.server.*;
+import ru.toxic_dev.network.common.payloads.server.EncounterEventPayloadS2C;
+import ru.toxic_dev.network.common.payloads.client.EncounterEventResponsePayloadC2S;
 import ru.toxic_dev.ttrpg.abilities.Ability;
 import ru.toxic_dev.ttrpg.attributes.AttributesContainer;
 import ru.toxic_dev.ttrpg.attributes.BoundedStats;
 import ru.toxic_dev.ttrpg.attributes.StrictStats;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
+import ru.toxic_dev.ttrpg.encounter.EncounterEventType;
 import ru.toxic_dev.ttrpg.encounter.EncounterServer;
+import ru.toxic_dev.ttrpg.encounter.EncounterState;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -112,7 +116,7 @@ public class PacketsS2C {
     public static void sendEncounterContent(EncounterServer encounterServer, List<ServerPlayer> recipients) {
         List<EncounterEntityImage> images = encounterServer.getEncounterEntitiesImages();
         List<UUID> gmUuids = encounterServer.getGmUuidList();
-        EncounterContentPayloadS2C payload = new EncounterContentPayloadS2C(encounterServer.getEncounterUUID(), gmUuids, images, encounterServer.inProgress);
+        EncounterContentPayloadS2C payload = new EncounterContentPayloadS2C(encounterServer.getEncounterUUID(), gmUuids, images, encounterServer.inProgress, encounterServer.getCurrentState());
 
         List<ServerPlayer> recipientsGamemasters = encounterServer.server.getPlayerList().getPlayers().stream()
                 .filter(player -> player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) &&
@@ -137,7 +141,7 @@ public class PacketsS2C {
     public static void sendEncounterContent(EncounterServer encounterServer, ServerPlayer player) {
         List<EncounterEntityImage> images = encounterServer.getEncounterEntitiesImages();
         List<UUID> gmUuids = encounterServer.getGmUuidList();
-        EncounterContentPayloadS2C payload = new EncounterContentPayloadS2C(encounterServer.getEncounterUUID(), gmUuids, images, encounterServer.inProgress);
+        EncounterContentPayloadS2C payload = new EncounterContentPayloadS2C(encounterServer.getEncounterUUID(), gmUuids, images, encounterServer.inProgress, encounterServer.getCurrentState());
         ServerPlayNetworking.send(player, payload);
     }
 
@@ -215,6 +219,42 @@ public class PacketsS2C {
     }
 
     /**
+     * Sends an encounter event notification to the target player.
+     *
+     * @param targetPlayer the player receiving the event notification
+     * @param encounterUuid the UUID of the encounter
+     * @param sourceUuid the UUID of the entity triggering the event
+     * @param sourceName the name of the entity triggering the event
+     * @param eventType the type of encounter event (ATTACK, INITIATIVE, etc.)
+     */
+    public static void sendEncounterEvent(ServerPlayer targetPlayer, UUID encounterUuid, UUID sourceUuid, UUID targetUuid,
+                                         String sourceName, EncounterEventType eventType) {
+        EncounterEventPayloadS2C payload = new EncounterEventPayloadS2C(
+                encounterUuid, sourceUuid, targetUuid, sourceName, eventType
+        );
+        ServerPlayNetworking.send(targetPlayer, payload);
+    }
+
+    /**
+     * Sends initiative roll results to the GM.
+     *
+     * @param gm the GM player receiving the results
+     * @param encounterUuid the UUID of the encounter
+     * @param initiativeRolls a map of entity UUIDs to their initiative values
+     */
+    public static void sendInitiativeRollResult(ServerPlayer gm, UUID encounterUuid, java.util.Map<UUID, Integer> initiativeRolls) {
+        InitiativeRollResultPayloadS2C payload = new InitiativeRollResultPayloadS2C(encounterUuid, initiativeRolls);
+        ServerPlayNetworking.send(gm, payload);
+    }
+
+    public static void sendEncounterState(List<ServerPlayer> recipients, UUID encounterUuid, EncounterState state) {
+        EncounterStatePayloadS2C payload = new EncounterStatePayloadS2C(encounterUuid, state);
+        for (ServerPlayer p : recipients) {
+            ServerPlayNetworking.send(p, payload);
+        }
+    }
+
+    /**
      * Registers all server-to-client and client-to-server payload types with Fabric API.
      * Must be called during mod initialization.
      */
@@ -234,6 +274,9 @@ public class PacketsS2C {
         PayloadTypeRegistry.clientboundPlay().register(MovementPointsPayloadS2C.TYPE, MovementPointsPayloadS2C.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ActionPointsPayloadS2C.TYPE, ActionPointsPayloadS2C.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(EntityAttributesPayloadS2C.TYPE, EntityAttributesPayloadS2C.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(EncounterEventPayloadS2C.TYPE, EncounterEventPayloadS2C.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(InitiativeRollResultPayloadS2C.TYPE, InitiativeRollResultPayloadS2C.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(EncounterStatePayloadS2C.TYPE, EncounterStatePayloadS2C.STREAM_CODEC);
 
         // C2S (Client to Server) payloads
         PayloadTypeRegistry.serverboundPlay().register(AddEntitiesToEncounterPayloadC2S.TYPE, AddEntitiesToEncounterPayloadC2S.STREAM_CODEC);
@@ -257,5 +300,10 @@ public class PacketsS2C {
         PayloadTypeRegistry.serverboundPlay().register(LoadAbilityPayloadC2S.TYPE, LoadAbilityPayloadC2S.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(AssignAttributesToEntityPayloadC2S.TYPE, AssignAttributesToEntityPayloadC2S.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(RequestEntityAttributesPayloadC2S.TYPE, RequestEntityAttributesPayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(EncounterEventResponsePayloadC2S.TYPE, EncounterEventResponsePayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(RequestInitiativeRollPayloadC2S.TYPE, RequestInitiativeRollPayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(InitiativeRollResponsePayloadC2S.TYPE, InitiativeRollResponsePayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(SortByInitiativePayloadC2S.TYPE, SortByInitiativePayloadC2S.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(RequestSelectedInitiativeRollPayloadC2S.TYPE, RequestSelectedInitiativeRollPayloadC2S.STREAM_CODEC);
     }
 }

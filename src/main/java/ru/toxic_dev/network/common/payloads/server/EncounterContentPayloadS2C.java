@@ -6,6 +6,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import ru.toxic_dev.network.common.NetworkConstants;
 import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
+import ru.toxic_dev.ttrpg.encounter.EncounterState;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,14 +14,15 @@ import java.util.UUID;
 
 /**
  * Server-to-client payload for sending complete encounter content.
- * Contains encounter UUID, GM list, entity images, and encounter progress state.
+ * Contains encounter UUID, GM list, entity images, encounter progress state, and current encounter state.
  *
  * @param encounterUUID the UUID of the encounter
  * @param gmUuidList the list of Game Master UUIDs for this encounter
  * @param entityImages the list of entity images in the encounter
  * @param inProgress whether the encounter is currently in progress
+ * @param state the current state of the encounter (NORMAL, WAITING_FOR_INITIATIVE, etc.)
  */
-public record EncounterContentPayloadS2C(UUID encounterUUID, List<UUID> gmUuidList, List<EncounterEntityImage> entityImages, boolean inProgress) implements CustomPacketPayload {
+public record EncounterContentPayloadS2C(UUID encounterUUID, List<UUID> gmUuidList, List<EncounterEntityImage> entityImages, boolean inProgress, EncounterState state) implements CustomPacketPayload {
 
     public static final Type<EncounterContentPayloadS2C> TYPE = new Type<>(NetworkConstants.ENCOUNTER_S2C_CONTENT);
 
@@ -52,6 +54,8 @@ public record EncounterContentPayloadS2C(UUID encounterUUID, List<UUID> gmUuidLi
                     EncounterContentPayloadS2C::entityImages,
                     BOOLEAN_CODEC,
                     EncounterContentPayloadS2C::inProgress,
+                    EncounterState.STREAM_CODEC,
+                    EncounterContentPayloadS2C::state,
                     EncounterContentPayloadS2C::new
             );
 

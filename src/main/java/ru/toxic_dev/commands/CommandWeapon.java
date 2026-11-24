@@ -6,6 +6,7 @@ import ru.toxic_dev.data_components.DataComponents;
 import ru.toxic_dev.data_components.ItemAbilityComponent;
 import ru.toxic_dev.data_components.WeaponDataComponent;
 import ru.toxic_dev.ttrpg.ActionTypes;
+import ru.toxic_dev.ttrpg.DefenseType;
 import ru.toxic_dev.ttrpg.abilities.*;
 import ru.toxic_dev.ttrpg.weapons.WeaponData;
 import ru.toxic_dev.ttrpg.weapons.WeaponsTypes;
@@ -31,7 +32,7 @@ public class CommandWeapon {
                             AbilityCost.Builder builder = new AbilityCost.Builder();
                             builder.manaCost(new EnumMap<MagicTypes, Float>(MagicTypes.class));
                             Ability ability = new Ability("ABOBA", AbilityShape.AREA, ActionTypes.ATTACK,
-                                    "2d6",0, 1, 2, AbilitiesTypes.MAGIC_AIR, builder.build());
+                                    "2d6",0, 1, 2, AbilitiesTypes.MAGIC_AIR, builder.build(), DefenseType.ABILITY_CHECK);
                             Objects.requireNonNull(context.getSource().getPlayer()).getMainHandItem().set(DataComponents.ITEM_ABILITY, new ItemAbilityComponent(ability));
                         }
                         return 1;

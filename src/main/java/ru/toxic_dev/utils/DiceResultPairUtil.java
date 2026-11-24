@@ -8,7 +8,7 @@ import net.minecraft.network.chat.MutableComponent;
  */
 public class DiceResultPairUtil {
     private MutableComponent textResult;
-    private String resultNumber;
+    private int resultNumber;
 
     /**
      * Default constructor for creating an empty DiceResultPairUtil instance.
@@ -21,7 +21,7 @@ public class DiceResultPairUtil {
      * @param textResult the formatted text representation of the dice roll result
      * @param message the numeric result as a string (e.g., "7", "15")
      */
-    public DiceResultPairUtil(MutableComponent textResult, String message) {
+    public DiceResultPairUtil(MutableComponent textResult, int message) {
         this.textResult = textResult;
         this.resultNumber = message;
     }
@@ -40,7 +40,19 @@ public class DiceResultPairUtil {
      *
      * @return the result number as a String (e.g., "7", "15")
      */
-    public String getResultNumber() {
+    public String getResultNumberAsString() {
+        return String.valueOf(resultNumber);
+    }
+
+    public int getResultNumber() {
         return resultNumber;
+    }
+
+    public void setTextResult(MutableComponent textResult) {
+        this.textResult = textResult;
+    }
+
+    public void setResultNumber(int resultNumber) {
+        this.resultNumber = resultNumber;
     }
 }

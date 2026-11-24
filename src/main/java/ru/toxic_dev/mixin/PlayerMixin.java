@@ -20,7 +20,7 @@ import ru.toxic_dev.network.common.PacketsS2C;
 import ru.toxic_dev.ttrpg.abilities.Ability;
 import ru.toxic_dev.ttrpg.attributes.AttributesContainer;
 import ru.toxic_dev.utils.accessors.AttributesAccessor;
-import ru.toxic_dev.ttrpg.attributes.FrsAttributesManager;
+import ru.toxic_dev.ttrpg.attributes.AttributesManager;
 import ru.toxic_dev.utils.accessors.EntityFieldsAccessorUtil;
 import ru.toxic_dev.utils.accessors.PlayerFieldsAccessorUtil;
 import ru.toxic_dev.ttrpg.encounter.EncounterServer;
@@ -105,15 +105,15 @@ public abstract class PlayerMixin implements AttributesAccessor {
                     container.getEncounterData().setLastCoordinates(currentX, currentY, currentZ);
 
                     if (container.getEncounterData().getMovementPoints() == 0 && container.getEncounterData().getActions() > 0) {
-                        FrsAttributesManager.consumeActionPoint(player, 1.0f);
+                        AttributesManager.consumeActionPoint(player, 1.0f);
                         int blocksSpeed = container.getBlocksSpeed();
                         if (blocksSpeed > 0) {
-                            FrsAttributesManager.updateMovementPoints(player, blocksSpeed);
+                            AttributesManager.updateMovementPoints(player, blocksSpeed);
                         }
                     }
 
                     if (container.getEncounterData().getMovementPoints() > 0) {
-                        FrsAttributesManager.updateMovementPoints(player, container.getEncounterData().getMovementPoints() - 1);
+                        AttributesManager.updateMovementPoints(player, container.getEncounterData().getMovementPoints() - 1);
                     } else {
                         ci.cancel();
                     }

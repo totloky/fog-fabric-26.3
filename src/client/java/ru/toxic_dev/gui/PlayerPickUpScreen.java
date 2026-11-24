@@ -9,9 +9,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import ru.toxic_dev.gui.enums.Icons;
 import ru.toxic_dev.gui.enums.ButtonSizes;
-import ru.toxic_dev.gui.utils.FrsButtonWidget;
-import ru.toxic_dev.gui.utils.FrsScrollableButtonWidget;
-import ru.toxic_dev.gui.utils.FrsScrollableWidget;
+import ru.toxic_dev.gui.utils.PressableButtonWidget;
+import ru.toxic_dev.gui.utils.ScrollableButtonWidget;
+import ru.toxic_dev.gui.utils.ScrollableWidget;
 import ru.toxic_dev.gui.utils.GuiUtils;
 import ru.toxic_dev.network.PacketsC2S;
 import ru.toxic_dev.ttrpg.EncounterClient;
@@ -30,14 +30,14 @@ public class PlayerPickUpScreen extends Screen {
     private static final Identifier ASSETS = Identifier.fromNamespaceAndPath("frs", "gui/textures/common_assets.png");
 
     private EncounterClient encounterClient;
-    private FrsScrollableWidget scrollableWidget;
-    private FrsButtonWidget buttonPickUp;
-    private FrsButtonWidget buttonSearch;
+    private ScrollableWidget scrollableWidget;
+    private PressableButtonWidget buttonPickUp;
+    private PressableButtonWidget buttonSearch;
     private Button buttonClose;
     private Button buttonBack;
     private ArrayList<EncounterEntityImage> images = new ArrayList<>();
-    private HashMap<FrsScrollableButtonWidget, EncounterEntityImage> selectedImages = new HashMap<>();
-    private HashMap<FrsScrollableButtonWidget, EncounterEntityImage> scrollableButtons = new HashMap<>();
+    private HashMap<ScrollableButtonWidget, EncounterEntityImage> selectedImages = new HashMap<>();
+    private HashMap<ScrollableButtonWidget, EncounterEntityImage> scrollableButtons = new HashMap<>();
     private EditBox entitySearchBox;
     private EditBox radiusBox;
 
@@ -65,7 +65,7 @@ public class PlayerPickUpScreen extends Screen {
         this.radiusBox.setVisible(true);
         this.radiusBox.setTextColor(-1);
 
-        buttonPickUp = new FrsButtonWidget(
+        buttonPickUp = new PressableButtonWidget(
                 width / 2 - 118,
                 height / 2 + 51,
                 64,
@@ -80,7 +80,7 @@ public class PlayerPickUpScreen extends Screen {
                     addButtonsToScrollWidget();
                 });
 
-        buttonSearch = new FrsButtonWidget(
+        buttonSearch = new PressableButtonWidget(
                 width / 2 + 99,
                 height / 2 - 112,
                 13,
@@ -107,7 +107,7 @@ public class PlayerPickUpScreen extends Screen {
                 .bounds(width / 2 - 153, height / 2 - 121, 32, 32)
                 .build();
 
-        this.scrollableWidget = new FrsScrollableWidget(width / 2 - 117, height / 2 - 89, 236, 130, null) {
+        this.scrollableWidget = new ScrollableWidget(width / 2 - 117, height / 2 - 89, 236, 130, null) {
 
             @Override
             protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
@@ -177,7 +177,7 @@ public class PlayerPickUpScreen extends Screen {
         int encounterIndex = 0;
         for (EncounterEntityImage image : images) {
             if (image.getEntityName().startsWith(entitySearchBox.getValue())) {
-                FrsScrollableButtonWidget entityButton = FrsScrollableButtonWidget.builder(Component.literal(""), button -> {
+                ScrollableButtonWidget entityButton = ScrollableButtonWidget.builder(Component.literal(""), button -> {
                             if (!selectedImages.containsKey(button)) {
                                 selectedImages.put(button, image);
                             } else {

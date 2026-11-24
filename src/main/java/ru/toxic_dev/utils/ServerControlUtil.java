@@ -47,4 +47,25 @@ public class ServerControlUtil {
         }
         return player;
     }
+
+    /**
+     * Returns the effective player for an entity.
+     * Inverse of {@link #getEffectiveEntity(ServerPlayer)}: if the entity has
+     * a player passenger (e.g. a GM riding it), returns that player.
+     * If the entity itself is a player, returns it. Otherwise returns null.
+     *
+     * @param entity the entity to check
+     * @return the player riding the entity, the entity itself if it is a player, or null
+     */
+    public static ServerPlayer getEffectivePlayer(Entity entity) {
+        if (entity instanceof ServerPlayer player) {
+            return player;
+        }
+        for (Entity passenger : entity.getPassengers()) {
+            if (passenger instanceof ServerPlayer player) {
+                return player;
+            }
+        }
+        return null;
+    }
 }

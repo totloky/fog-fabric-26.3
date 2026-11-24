@@ -20,8 +20,11 @@
   "frs.text.command.wrong_formula": "Unprocessed dice roll formula",
 
   "frs.text.roll.roll_message": "[DICE] %1$s: %2$s",
+  "frs.text.roll.initiative_roll_message": "performs an initiative check: %1$s",
   "frs.text.roll.weapon_roll_message": "[WEAPON] %1$s %2$s using %3$s %4$s",
   "frs.text.roll.weapon_targeted_roll_message": "[WEAPON] %1$s %2$s %3$s using %4$s %5$s",
+  "frs.text.roll.damage_roll_message": "[DAMAGE] %1$s deals %3$s damage using %2$s",
+  "frs.text.roll.damage_targeted_roll_message": "[DAMAGE] %1$s deals %3$s damage to %4$s using %2$s",
   "frs.text.roll.ability_roll_message": "[ABILITY] %1$s casts %2$s %3$s",
   "frs.text.roll.ability_targeted_roll_message": "[ABILITY] %1$s casts %2$s on %3$s %4$s",
 
@@ -35,5 +38,10 @@
 
   "effect.frs.jump_reduction": "Jump reduction",
 
-  "item.frs.weight.info": "Weight: %1$s"
+  "item.frs.weight.info": "Weight: %1$s",
+
+  "frs.gui.event.attack": "You are being attacked by %1$s. Will you defend yourself?",
+  "frs.gui.event.initiative": "Initiative roll by: ",
+  "frs.gui.event.saving_throw": "Saving throw from: ",
+  "frs.gui.event.skill_check": "Skill check by: "
 }

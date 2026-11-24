@@ -10,9 +10,9 @@ import net.minecraft.resources.Identifier;
 import ru.toxic_dev.FrsClient;
 import ru.toxic_dev.gui.enums.Icons;
 import ru.toxic_dev.gui.enums.ButtonSizes;
-import ru.toxic_dev.gui.utils.FrsButtonWidget;
-import ru.toxic_dev.gui.utils.FrsScrollableButtonWidget;
-import ru.toxic_dev.gui.utils.FrsScrollableWidget;
+import ru.toxic_dev.gui.utils.PressableButtonWidget;
+import ru.toxic_dev.gui.utils.ScrollableButtonWidget;
+import ru.toxic_dev.gui.utils.ScrollableWidget;
 import ru.toxic_dev.gui.utils.GuiUtils;
 import ru.toxic_dev.network.PacketsC2S;
 import ru.toxic_dev.ttrpg.EncounterClient;
@@ -27,11 +27,11 @@ import java.util.HashMap;
 public class EncountersListScreen extends Screen {
     private static final Identifier BACKGROUND = Identifier.fromNamespaceAndPath("frs", "gui/textures/encounter_list.png");
     private static final Identifier ASSETS = Identifier.fromNamespaceAndPath("frs", "gui/textures/common_assets.png");
-    private FrsScrollableWidget scrollableWidget;
-    private ArrayList<FrsScrollableButtonWidget> scrollableButtons = new ArrayList<>();
+    private ScrollableWidget scrollableWidget;
+    private ArrayList<ScrollableButtonWidget> scrollableButtons = new ArrayList<>();
     private HashMap<Button, EncounterClient> selectedEncounters = new HashMap<>();
     private Button buttonSelect;
-    private FrsButtonWidget buttonDelete;
+    private PressableButtonWidget buttonDelete;
     private Button buttonClose;
 
     public EncountersListScreen() {
@@ -66,7 +66,7 @@ public class EncountersListScreen extends Screen {
                 .bounds(width / 2 + 121, height / 2 - 121, 32, 32)
                 .build();
 
-        buttonDelete = new FrsButtonWidget(
+        buttonDelete = new PressableButtonWidget(
                 width / 2 + 54,
                 height / 2 + 51,
                 64,
@@ -79,7 +79,7 @@ public class EncountersListScreen extends Screen {
                 }
         );
 
-        this.scrollableWidget = new FrsScrollableWidget(width / 2 - 117, height / 2 - 88, 236, 130, null) {
+        this.scrollableWidget = new ScrollableWidget(width / 2 - 117, height / 2 - 88, 236, 130, null) {
 
             @Override
             public void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
@@ -89,7 +89,7 @@ public class EncountersListScreen extends Screen {
                 context.pose().translate(0, (int) -scrollAmount());
 
                 for (int i = 0; i < scrollableButtons.size(); i++) {
-                    FrsScrollableButtonWidget button = scrollableButtons.get(i);
+                    ScrollableButtonWidget button = scrollableButtons.get(i);
                     button.extractContents(context, mouseX, mouseY, delta);
                     if (i != scrollableButtons.size() - 1) {
                         if (button.isPushed()) {
@@ -143,7 +143,7 @@ public class EncountersListScreen extends Screen {
             int encounterIndex = 0;
             for (EncounterClient encounterClient : FrsClient.CLIENT_ENCOUNTERS.values()) {
                 String displayText = encounterClient.getEncounterUUID().toString().substring(0, 17);
-                FrsScrollableButtonWidget entityButton = FrsScrollableButtonWidget.builder(Component.literal(displayText), button -> {
+                ScrollableButtonWidget entityButton = ScrollableButtonWidget.builder(Component.literal(displayText), button -> {
                             if (!selectedEncounters.containsKey(button)) {
                                 selectedEncounters.put(button, encounterClient);
                             } else {
@@ -166,7 +166,7 @@ public class EncountersListScreen extends Screen {
         }
 
         int addButtonY = scrollableWidget.getY() + (FrsClient.CLIENT_ENCOUNTERS != null ? FrsClient.CLIENT_ENCOUNTERS.size() * 26 + 1 : 1);
-        FrsScrollableButtonWidget addButton = FrsScrollableButtonWidget.builder(Component.literal(""), button -> {
+        ScrollableButtonWidget addButton = ScrollableButtonWidget.builder(Component.literal(""), button -> {
                     PacketsC2S.createEncounterC2S();
                 })
                 .dimensions(scrollableWidget.getX() + 1, addButtonY, 217, 24)

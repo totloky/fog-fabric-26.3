@@ -20,8 +20,11 @@
   "frs.text.command.wrong_formula": "Необрабатываемая формула броска",
 
   "frs.text.roll.roll_message": "[DICE] %1$s: %2$s",
+  "frs.text.roll.initiative_roll_message": "совершает проверку инициативы: %1$s",
   "frs.text.roll.weapon_roll_message": "[WEAPON] %1$s %2$s используя %3$s %4$s",
   "frs.text.roll.weapon_targeted_roll_message": "[WEAPON] %1$s %2$s %3$s используя %4$s %5$s",
+  "frs.text.roll.damage_roll_message": "[DAMAGE] %1$s используя %2$s наносит %3$s урона",
+  "frs.text.roll.damage_targeted_roll_message": "[DAMAGE] %1$s используя %2$s наносит %3$s урона по %4$s",
   "frs.text.roll.ability_roll_message": "[ABILITY] %1$s колдует %2$s %3$s",
   "frs.text.roll.ability_targeted_roll_message": "[ABILITY] %1$s колдует %2$s на %3$s %4$s",
 
@@ -35,5 +38,10 @@
 
   "effect.frs.jump_reduction": "Тяжеловесность",
 
-  "item.frs.weight.info": "Вес: %1$s"
+  "item.frs.weight.info": "Вес: %1$s",
+
+  "frs.gui.event.attack": "Вас атакует %1$s. Будете защищаться?",
+  "frs.gui.event.initiative": "Бросок инициативы от: ",
+  "frs.gui.event.saving_throw": "Спасбросок от: ",
+  "frs.gui.event.skill_check": "Проверка навыка от: "
 }

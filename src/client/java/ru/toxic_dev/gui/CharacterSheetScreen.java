@@ -11,7 +11,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import ru.toxic_dev.entity_helper.ClientControlUtil;
-import ru.toxic_dev.gui.utils.FrsButtonWidget;
+import ru.toxic_dev.gui.utils.GuiUtils;
+import ru.toxic_dev.gui.utils.PressableButtonWidget;
 import ru.toxic_dev.network.PacketsC2S;
 import ru.toxic_dev.ttrpg.abilities.Ability;
 import ru.toxic_dev.ttrpg.attributes.*;
@@ -27,7 +28,7 @@ public class CharacterSheetScreen extends Screen {
     private static final Identifier BACKGROUND = Identifier.fromNamespaceAndPath("frs", "gui/textures/charsheet.png");
     private Player player;
 
-    private FrsButtonWidget buttonDice;
+    private PressableButtonWidget buttonDice;
     private Button buttonCraft;
     private Button buttonAbilitiesBook;
     private Button buttonPhysique;
@@ -63,7 +64,7 @@ public class CharacterSheetScreen extends Screen {
             return;
         }
 
-        buttonDice = new FrsButtonWidget(
+        buttonDice = new PressableButtonWidget(
                 width / 2 + 17,
                 height / 2 - 19,
                 101,
@@ -187,7 +188,7 @@ public class CharacterSheetScreen extends Screen {
         }
     }
 
-    private void drawButtonOutlineIfHoveredOrPressed(GuiGraphicsExtractor context, FrsButtonWidget widget, int mouseX, int mouseY) {
+    private void drawButtonOutlineIfHoveredOrPressed(GuiGraphicsExtractor context, PressableButtonWidget widget, int mouseX, int mouseY) {
         if (widget.isMouseOver(mouseX, mouseY) || widget.isPressed()) {
             int u = 296;
             int v = 109;
@@ -264,9 +265,7 @@ public class CharacterSheetScreen extends Screen {
     }
 
     private void drawActionPoints(GuiGraphicsExtractor context) {
-        if (attributesContainer.getEncounterData().getActions() > 0) {
-            context.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, width / 2 + 31, height / 2 - 77, 352, 27, 21, 20, 512, 256);
-        }
+        GuiUtils.drawActionPointsWheel(context, attributesContainer.getEncounterData().getActions(), width/2 + 29, height/2 - 79);
     }
 
     private int[] selectDigit(int number, int numberY) {

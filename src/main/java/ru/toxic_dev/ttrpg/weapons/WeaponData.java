@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import ru.toxic_dev.ttrpg.DefenseType;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -13,7 +14,7 @@ import java.util.List;
 /**
  * Represents a complete weapon instance with all its properties.
  * Contains the weapon type, its traits, attack formula, damage formula,
- * damage type, and attack range.
+ * damage type, attack range, and defense type required.
  */
 public class WeaponData {
     private String attackFormula;
@@ -22,6 +23,7 @@ public class WeaponData {
     private List<DamageTypes> weaponDamageTypes;
     private WeaponsTypes weaponType;
     private List<WeaponsTraits> weaponsTraits;
+    private DefenseType defenseType;
 
     /**
      * Default constructor for weapon data.
@@ -32,14 +34,16 @@ public class WeaponData {
      * @param weaponDamageTypes The damage types of the weapon
      * @param weaponType The type of weapon
      * @param weaponsTraits The list of traits associated with this weapon
+     * @param defenseType The type of defense required against this weapon
      */
-    public WeaponData(String attackFormula, String damageFormula, float weaponRange, List<DamageTypes> weaponDamageTypes, WeaponsTypes weaponType, List<WeaponsTraits> weaponsTraits) {
+    public WeaponData(String attackFormula, String damageFormula, float weaponRange, List<DamageTypes> weaponDamageTypes, WeaponsTypes weaponType, List<WeaponsTraits> weaponsTraits, DefenseType defenseType) {
         this.attackFormula = attackFormula;
         this.damageFormula = damageFormula;
         this.weaponRange = weaponRange;
         this.weaponDamageTypes = new ArrayList<>(weaponDamageTypes);
         this.weaponType = weaponType;
         this.weaponsTraits = new ArrayList<>(weaponsTraits);
+        this.defenseType = defenseType != null ? defenseType : DefenseType.DEFENCE;
     }
 
     /**
@@ -54,6 +58,7 @@ public class WeaponData {
         this.weaponDamageTypes = new ArrayList<>(weaponType.getDefaultDamageTypes());
         this.weaponType = weaponType;
         this.weaponsTraits = new ArrayList<>(weaponType.getDefaultTraitsList());
+        this.defenseType = DefenseType.DEFENCE;
     }
 
     /**
@@ -71,6 +76,7 @@ public class WeaponData {
         this.weaponDamageTypes = weaponType.getDefaultDamageTypes();
         this.weaponType = weaponType;
         this.weaponsTraits = new ArrayList<>(weaponType.getDefaultTraitsList());
+        this.defenseType = DefenseType.DEFENCE;
     }
 
     public String getAttackFormula() {
@@ -95,6 +101,10 @@ public class WeaponData {
 
     public List<WeaponsTraits> getWeaponsTraits() {
         return new ArrayList<>(weaponsTraits);
+    }
+
+    public DefenseType getDefenseType() {
+        return defenseType;
     }
 
     public WeaponsTraits[] getWeaponsTraitsArray() {
@@ -139,6 +149,10 @@ public class WeaponData {
 
     public void setWeaponsTraits(List<WeaponsTraits> weaponsTraits) {
         this.weaponsTraits = new ArrayList<>(weaponsTraits);
+    }
+
+    public void setDefenseType(DefenseType defenseType) {
+        this.defenseType = defenseType != null ? defenseType : DefenseType.DEFENCE;
     }
 
     public void setWeaponsTraits(WeaponsTraits[] weaponsTraits) {
@@ -259,7 +273,8 @@ public class WeaponData {
                     Codec.FLOAT.fieldOf("weapon_range").forGetter(WeaponData::getWeaponRange),
                     DamageTypes.LIST_CODEC.fieldOf("weapon_damage_type").forGetter(WeaponData::getWeaponDamageTypes),
                     WeaponsTypes.CODEC.fieldOf("weapon_type").forGetter(WeaponData::getWeaponType),
-                    WeaponsTypes.TRAITS_LIST_CODEC.fieldOf("weapon_traits").forGetter(WeaponData::getWeaponsTraits)
+                    WeaponsTypes.TRAITS_LIST_CODEC.fieldOf("weapon_traits").forGetter(WeaponData::getWeaponsTraits),
+                    DefenseType.CODEC.optionalFieldOf("defense_type", DefenseType.DEFENCE).forGetter(WeaponData::getDefenseType)
             ).apply(builder, WeaponData::new)
     );
 
@@ -275,6 +290,7 @@ public class WeaponData {
                         DamageTypes.LIST_STREAM_CODEC.encode(buf, weapon.weaponDamageTypes);
                         buf.writeUtf(weapon.weaponType.name());
                         WeaponsTraits.LIST_STREAM_CODEC.encode(buf, weapon.weaponsTraits);
+                        buf.writeEnum(weapon.defenseType);
                     },
                     buf -> {
                         String attackFormula = buf.readUtf();
@@ -283,7 +299,8 @@ public class WeaponData {
                         List<DamageTypes> damageTypes = DamageTypes.LIST_STREAM_CODEC.decode(buf);
                         WeaponsTypes type = WeaponsTypes.valueOf(buf.readUtf());
                         List<WeaponsTraits> traits = WeaponsTraits.LIST_STREAM_CODEC.decode(buf);
-                        return new WeaponData(attackFormula, damageFormula, range, damageTypes, type, traits);
+                        DefenseType defenseType = buf.readEnum(DefenseType.class);
+                        return new WeaponData(attackFormula, damageFormula, range, damageTypes, type, traits, defenseType);
                     }
             );
 
@@ -303,7 +320,8 @@ public class WeaponData {
                 this.weaponRange,
                 new ArrayList<>(this.weaponDamageTypes),
                 this.weaponType,
-                new ArrayList<>(this.weaponsTraits)
+                new ArrayList<>(this.weaponsTraits),
+                this.defenseType
         );
     }
 

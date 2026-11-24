@@ -9,7 +9,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import ru.toxic_dev.gui.utils.FrsButtonWidget;
+import ru.toxic_dev.gui.utils.PressableButtonWidget;
 
 /**
  * Dialog screen that displays an informational or confirmation message to the player.
@@ -34,7 +34,7 @@ public class DialogScreen extends Screen {
     private final boolean isInfoDialog;
     private final Screen previousScreen;
 
-    private FrsButtonWidget buttonOkYes;
+    private PressableButtonWidget buttonOkYes;
     private Button buttonNo;
 
     /**
@@ -56,7 +56,7 @@ public class DialogScreen extends Screen {
         int buttonsY = height / 2 + 20;
 
         if (isInfoDialog) {
-            buttonOkYes = new FrsButtonWidget(
+            buttonOkYes = new PressableButtonWidget(
                     width / 2 - BUTTON_WIDTH / 2,
                     buttonsY,
                     BUTTON_WIDTH,
@@ -69,7 +69,7 @@ public class DialogScreen extends Screen {
             int totalWidth = BUTTON_WIDTH * 2 + BUTTON_GAP;
             int startX = width / 2 - totalWidth / 2;
 
-            buttonOkYes = new FrsButtonWidget(
+            buttonOkYes = new PressableButtonWidget(
                     startX,
                     buttonsY,
                     BUTTON_WIDTH,

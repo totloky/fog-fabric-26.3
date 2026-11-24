@@ -33,6 +33,9 @@ public class NetworkConstants {
     public static final Identifier ENCOUNTER_S2C_END = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_s2c_end");
     public static final Identifier ENCOUNTER_S2C_QUEUE_FORWARD_ENTITY = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_s2c_queue_forward_entity");
     public static final Identifier ENCOUNTER_S2C_QUEUE_BACKWARD_ENTITY = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_s2c_queue_backward_entity");
+    public static final Identifier ENCOUNTER_EVENT_S2C = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_event_s2c");
+    public static final Identifier ENCOUNTER_S2C_INITIATIVE_RESULT = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_s2c_initiative_result");
+    public static final Identifier ENCOUNTER_S2C_STATE = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_s2c_state");
 
     // Encounter C2S (Client to Server) Zone
     public static final Identifier ENCOUNTER_C2S_DRAW_UP_ENCOUNTER_LIST = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_c2s_draw_up_encounter_list");
@@ -45,6 +48,10 @@ public class NetworkConstants {
     public static final Identifier ENCOUNTER_C2S_QUEUE_FORWARD_ENTITY = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_c2s_queue_forward_entity");
     public static final Identifier ENCOUNTER_C2S_QUEUE_BACKWARD_ENTITY = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_c2s_queue_backward_entity");
     public static final Identifier ENCOUNTER_C2S_REMOVE_ENTITIES = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_c2s_remove_entities");
+    public static final Identifier ENCOUNTER_C2S_REQUEST_INITIATIVE = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_c2s_request_initiative");
+    public static final Identifier ENCOUNTER_C2S_INITIATIVE_RESPONSE = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_c2s_initiative_response");
+    public static final Identifier ENCOUNTER_C2S_SORT_BY_INITIATIVE = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_c2s_sort_by_initiative");
+    public static final Identifier ENCOUNTER_C2S_REQUEST_SELECTED_INITIATIVE = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_c2s_request_selected_initiative");
 
     public static final Identifier ATTRIBUTES_C2S_ASSIGN = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "attributes_c2s_assign");
     public static final Identifier ATTRIBUTES_C2S_REQUEST = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "attributes_c2s_request");
@@ -57,4 +64,5 @@ public class NetworkConstants {
     public static final Identifier ABILITY_C2S = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "ability_c2s_usage");
     public static final Identifier LOAD_ABILITY_C2S = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "load_ability_c2s_usage");
     public static final Identifier TARGETED_ABILITY_C2S = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "targeted_ability_c2s_usage");
+    public static final Identifier ENCOUNTER_EVENT_RESPONSE_C2S = Identifier.fromNamespaceAndPath(MOD_ID.toLowerCase(), "encounter_event_response_c2s");
 }

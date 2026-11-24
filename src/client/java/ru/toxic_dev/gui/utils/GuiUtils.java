@@ -1,10 +1,17 @@
 package ru.toxic_dev.gui.utils;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
 import ru.toxic_dev.gui.enums.Icons;
 import ru.toxic_dev.gui.enums.ButtonSizes;
+import ru.toxic_dev.ttrpg.encounter.EncounterEntityImage;
+import ru.toxic_dev.ttrpg.encounter.EncounterEntityTypes;
+
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Utility class for GUI rendering operations.
@@ -115,5 +122,94 @@ public class GuiUtils {
      */
     public static void drawSimpleButton(GuiGraphicsExtractor context, int x, int y, int u, int v, int buttonWidth, int buttonHeight, boolean isPressed) {
         context.blit(RenderPipelines.GUI_TEXTURED, ASSETS, x, y, u, v, buttonWidth, buttonHeight, 512, 256);
+    }
+
+    /**
+     * Resolves the skin texture identifier for the player's head.
+     * <p>
+     * The returned future completes with the texture path when the skin is loaded,
+     * or with {@link Optional#empty()} if the skin could not be resolved.
+     *
+     * @param player the player whose head texture to resolve
+     * @return a future holding the texture identifier, if available
+     */
+    public static CompletableFuture<Optional<Identifier>> getHeadTexture(Player player) {
+        return Minecraft.getInstance()
+                .getSkinManager()
+                .get(player.getGameProfile())
+                .thenApply(skin -> skin.map(s -> s.body().texturePath()));
+    }
+
+    /**
+     * Draws a player head at the given position with the given size,
+     * using an already-resolved texture identifier.
+     * <p>
+     * This method performs no skin lookup and is safe to call synchronously
+     * from the render thread once the texture is known.
+     *
+     * @param graphics  the graphics context
+     * @param texture   the skin texture identifier
+     * @param x         the X position
+     * @param y         the Y position
+     * @param size      the size of the drawn head in pixels
+     */
+    public static void drawPlayerHead(GuiGraphicsExtractor graphics, Identifier texture,
+                                      int x, int y, int size) {
+        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, size, size, 16, 16, size, size, 64, 64);
+    }
+
+    /**
+     * Convenience method: requests the texture and draws the head when ready.
+     * <p>
+     * Equivalent to {@code getHeadTexture(player).thenAccept(opt -> opt.ifPresent(tex -> drawHead(...)))}.
+     *
+     * @param context the graphics context
+     * @param player   the player whose head to draw
+     * @param x        the X position
+     * @param y        the Y position
+     * @param size     the size of the drawn head in pixels
+     */
+    public static void renderPlayerHead(GuiGraphicsExtractor context, Player player,
+                                  int x, int y, int size) {
+        getHeadTexture(player).thenAccept(opt ->
+                opt.ifPresent(texture -> drawPlayerHead(context, texture, x, y, size))
+        );
+    }
+
+    public static void renderEntityIcon(GuiGraphicsExtractor context, EncounterEntityImage image, int x, int y, int size) {
+        int u;
+        int v;
+        switch (image.getEntityType()) {
+            case PLAYER:
+                Player player = Minecraft.getInstance().level.getPlayerByUUID(image.getEntityUuid());
+                renderPlayerHead(context, player, x, y, size);
+                return;
+            case ETC:
+                u = 0;
+                v = 240;
+                break;
+            case HUMAN_LIKE_NPC:
+                return;
+            default:
+                u = 0;
+                v = 0;
+        }
+        context.blit(RenderPipelines.GUI_TEXTURED, ASSETS, x, y, u, v, 16, 16, 512, 256);
+
+    }
+
+    public static void drawActionPointsWheel(GuiGraphicsExtractor context, float actions, int wheelX, int wheelY) {
+        if (actions >= 1) {
+            context.blit(RenderPipelines.GUI_TEXTURED, ASSETS, wheelX+4, wheelY, 208, 191, 13, 9, 512, 256);
+            if (actions >= 2) {
+                context.blit(RenderPipelines.GUI_TEXTURED, ASSETS, wheelX+15, wheelY+4, 234, 196, 9, 13, 512, 256);
+                if (actions >= 3) {
+                    context.blit(RenderPipelines.GUI_TEXTURED, ASSETS, wheelX+7, wheelY+15, 221, 207, 13, 9, 512, 256);
+                    if (actions >= 4) {
+                        context.blit(RenderPipelines.GUI_TEXTURED, ASSETS, wheelX, wheelY+7, 199, 198, 9, 13, 512, 256);
+                    }
+                }
+            }
+        }
     }
 }

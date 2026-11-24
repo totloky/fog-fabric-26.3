@@ -5,6 +5,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import ru.toxic_dev.network.common.payloads.client.*;
+import ru.toxic_dev.network.common.payloads.client.EncounterEventResponsePayloadC2S;
+import ru.toxic_dev.network.common.payloads.client.RequestSelectedInitiativeRollPayloadC2S;
 import ru.toxic_dev.ttrpg.ActionTypes;
 import ru.toxic_dev.ttrpg.abilities.Ability;
 import ru.toxic_dev.ttrpg.attributes.AttributesContainer;
@@ -229,6 +231,60 @@ public class PacketsC2S {
      */
     public static void requestEntityAttributesC2S(UUID entityUuid) {
         RequestEntityAttributesPayloadC2S payload = new RequestEntityAttributesPayloadC2S(entityUuid);
+        ClientPlayNetworking.send(payload);
+    }
+
+    /**
+     * Sends a response to an encounter event notification to the server.
+     *
+     * @param encounterUuid the UUID of the encounter
+     * @param sourceUuid the UUID of the entity triggering the event
+     * @param targetUuid the UUID of the target player (the one responding)
+     */
+    public static void sendEncounterEventResponse(UUID encounterUuid, UUID sourceUuid, UUID targetUuid, boolean doAction) {
+        EncounterEventResponsePayloadC2S payload = new EncounterEventResponsePayloadC2S(encounterUuid, sourceUuid, targetUuid, doAction);
+        ClientPlayNetworking.send(payload);
+    }
+
+    /**
+     * Requests initiative rolls from all encounter participants.
+     *
+     * @param encounterUuid the UUID of the encounter
+     */
+    public static void requestInitiativeRollC2S(UUID encounterUuid) {
+        RequestInitiativeRollPayloadC2S payload = new RequestInitiativeRollPayloadC2S(encounterUuid);
+        ClientPlayNetworking.send(payload);
+    }
+
+    /**
+     * Requests initiative rolls from selected entities.
+     *
+     * @param encounterUuid the UUID of the encounter
+     * @param selectedEntityUuids the list of UUIDs of selected entities to roll initiative for
+     */
+    public static void requestSelectedInitiativeRollC2S(UUID encounterUuid, List<UUID> selectedEntityUuids) {
+        RequestSelectedInitiativeRollPayloadC2S payload = new RequestSelectedInitiativeRollPayloadC2S(encounterUuid, selectedEntityUuids);
+        ClientPlayNetworking.send(payload);
+    }
+
+    /**
+     * Sends an initiative roll result to the server.
+     *
+     * @param encounterUuid the UUID of the encounter
+     * @param playerUuid the UUID of the player rolling
+     */
+    public static void sendInitiativeRollResponse(UUID encounterUuid, UUID playerUuid) {
+        InitiativeRollResponsePayloadC2S payload = new InitiativeRollResponsePayloadC2S(encounterUuid, playerUuid);
+        ClientPlayNetworking.send(payload);
+    }
+
+    /**
+     * Requests to sort encounter entities by initiative.
+     *
+     * @param encounterUuid the UUID of the encounter
+     */
+    public static void sortEncounterByInitiativeC2S(UUID encounterUuid) {
+        SortByInitiativePayloadC2S payload = new SortByInitiativePayloadC2S(encounterUuid);
         ClientPlayNetworking.send(payload);
     }
 }

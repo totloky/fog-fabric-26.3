@@ -1,9 +1,10 @@
-package ru.toxic_dev.chat;
+package ru.toxic_dev.chat.message_templates;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import org.jspecify.annotations.Nullable;
+import ru.toxic_dev.chat.Message;
 import ru.toxic_dev.chat.enums.ChatChannels;
 import ru.toxic_dev.chat.enums.ChatVolumes;
 import ru.toxic_dev.ttrpg.ActionTypes;
@@ -17,7 +18,7 @@ import java.util.Optional;
 public class WeaponMessage implements Message {
 
     private MutableComponent result;
-    private MutableComponent player;
+    private MutableComponent entity;
     private Optional<MutableComponent> targetName;
     private ChatVolumes chatVolume;
     private ChatChannels chatChannel;
@@ -26,7 +27,7 @@ public class WeaponMessage implements Message {
     /**
      * Constructs a WeaponMessage with the specified parameters.
      *
-     * @param player the player who made the attack
+     * @param entity the entity who made the attack
      * @param targetName the target entity name, or null if no target
      * @param itemName the weapon item name
      * @param message the formatted roll result
@@ -34,14 +35,14 @@ public class WeaponMessage implements Message {
      * @param chatChannels the chat channel for the message
      * @param chatVolume the volume/range of the message
      */
-    public WeaponMessage(Component player, @Nullable Component targetName, Component itemName, MutableComponent message, ActionTypes actionType, ChatChannels chatChannels, ChatVolumes chatVolume) {
-        this.player = player.copy().withStyle(ChatFormatting.GREEN);
+    public WeaponMessage(Component entity, @Nullable Component targetName, Component itemName, MutableComponent message, ActionTypes actionType, ChatChannels chatChannels, ChatVolumes chatVolume) {
+        this.entity = entity.copy().withStyle(ChatFormatting.GREEN);
         this.targetName = Optional.ofNullable(targetName != null ? targetName.copy().withStyle(ChatFormatting.GREEN) : null);
         this.actionType = actionType;
         this.chatVolume = chatVolume;
         this.chatChannel = chatChannels;
-        this.result = this.targetName.map(mTargetName -> Component.translatable("frs.text.roll.weapon_targeted_roll_message", this.player, action(this.actionType), mTargetName, itemName, message).withStyle(ChatFormatting.GOLD))
-                .orElseGet(() -> Component.translatable("frs.text.roll.weapon_roll_message", this.player, action(this.actionType), itemName, message).withStyle(ChatFormatting.GOLD));
+        this.result = this.targetName.map(mTargetName -> Component.translatable("frs.text.roll.weapon_targeted_roll_message", this.entity, action(this.actionType), mTargetName, itemName, message).withStyle(ChatFormatting.GOLD))
+                .orElseGet(() -> Component.translatable("frs.text.roll.weapon_roll_message", this.entity, action(this.actionType), itemName, message).withStyle(ChatFormatting.GOLD));
     }
 
     /**
@@ -53,6 +54,7 @@ public class WeaponMessage implements Message {
     private MutableComponent action(ActionTypes actionType) {
         return switch (actionType) {
             case ATTACK -> Component.translatable("frs.text.action.attack");
+            case DEFENCE -> Component.literal("");
             case HEAL -> Component.translatable("frs.text.action.heal");
         };
     }

@@ -1,14 +1,14 @@
-package ru.toxic_dev.chat;
+package ru.toxic_dev.chat.message_templates;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import org.jspecify.annotations.Nullable;
+import ru.toxic_dev.chat.Message;
 import ru.toxic_dev.chat.enums.ChatChannels;
 import ru.toxic_dev.chat.enums.ChatVolumes;
 import ru.toxic_dev.ttrpg.ActionTypes;
 
-import javax.swing.*;
 import java.util.Optional;
 
 /**

@@ -12,6 +12,7 @@ import ru.toxic_dev.chat.ListenerCache;
 import ru.toxic_dev.network.common.PacketsS2C;
 import ru.toxic_dev.network.common.sql.SQLConnection;
 import ru.toxic_dev.ttrpg.ActionTypes;
+import ru.toxic_dev.ttrpg.DefenseType;
 import ru.toxic_dev.ttrpg.abilities.*;
 import ru.toxic_dev.ttrpg.attributes.*;
 import ru.toxic_dev.ttrpg.encounter.EncounterServer;
@@ -132,7 +133,7 @@ public class EventsSubscription {
                         String costJson = resultSet.getString("cost_json");
                         AbilityCost cost = (costJson != null) ? MAPPER.readValue(costJson, AbilityCost.class) : null;
 
-                        Ability ability = new Ability(name, target, actionType, formula, range, cooldown, radius, type, cost);
+                        Ability ability = new Ability(name, target, actionType, formula, range, cooldown, radius, type, cost, DefenseType.ABILITY_CHECK);
                         abilities.add(ability);
                     }
                 } catch (JsonProcessingException e) {

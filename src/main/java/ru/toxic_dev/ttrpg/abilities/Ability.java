@@ -8,17 +8,19 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import ru.toxic_dev.ttrpg.ActionTypes;
+import ru.toxic_dev.ttrpg.DefenseType;
 
 import java.util.ArrayList;
 
 /**
  * Represents a magical or special ability that can be used by entities.
- * Contains ability properties such as name, target shape, formula, range, cooldown, and cost.
+ * Contains ability properties such as name, target shape, formula, range, cooldown, cost, and defense type.
  */
 public class Ability {
     private String name;
     private AbilityShape abilityTarget;
     private String formula;
+    private String damageFormula;
     private float range;
     private float cooldown;
     private float current_cooldown;
@@ -26,6 +28,7 @@ public class Ability {
     private ActionTypes actionType;
     private AbilitiesTypes type;
     private AbilityCost cost;
+    private DefenseType defenseType;
 
     /**
      * Constructs an Ability with the specified properties.
@@ -39,6 +42,7 @@ public class Ability {
      * @param radius the effect radius
      * @param type the ability type
      * @param cost the mana or resource cost
+     * @param defenseType the type of defense required against this ability
      */
     @JsonCreator
     public Ability(
@@ -50,7 +54,8 @@ public class Ability {
             @JsonProperty("cooldown") float cooldown,
             @JsonProperty("radius") float radius,
             @JsonProperty("type") AbilitiesTypes type,
-            @JsonProperty("cost") AbilityCost cost) {
+            @JsonProperty("cost") AbilityCost cost,
+            @JsonProperty("defenseType") DefenseType defenseType) {
         this.name = name;
         this.abilityTarget = abilityTarget;
         this.actionType = actionType;
@@ -60,6 +65,7 @@ public class Ability {
         this.radius = radius;
         this.type = type;
         this.cost = cost;
+        this.defenseType = defenseType != null ? defenseType : DefenseType.DEFENCE;
     }
 
     /**
@@ -144,6 +150,15 @@ public class Ability {
     }
 
     /**
+     * Returns the defense type required against this ability.
+     *
+     * @return the DefenseType
+     */
+    public DefenseType defenseType() {
+        return defenseType;
+    }
+
+    /**
      * Sets the action type for this ability.
      *
      * @param actionType the new ActionTypes
@@ -186,6 +201,7 @@ public class Ability {
                         buf.writeFloat(ability.radius());
                         buf.writeEnum(ability.type());
                         AbilityCost.STREAM_CODEC.encode(buf, ability.cost());
+                        buf.writeEnum(ability.defenseType());
                     },
                     buf -> new Ability(
                             buf.readUtf(),
@@ -196,7 +212,8 @@ public class Ability {
                             buf.readFloat(),
                             buf.readFloat(),
                             buf.readEnum(AbilitiesTypes.class),
-                            AbilityCost.STREAM_CODEC.decode(buf)
+                            AbilityCost.STREAM_CODEC.decode(buf),
+                            buf.readEnum(DefenseType.class)
                     )
 
             );
@@ -223,7 +240,8 @@ public class Ability {
                     Codec.FLOAT.fieldOf("cooldown").forGetter(Ability::cooldown),
                     Codec.FLOAT.fieldOf("radius").forGetter(Ability::radius),
                     AbilitiesTypes.CODEC.fieldOf("type").forGetter(Ability::type),
-                    AbilityCost.CODEC.fieldOf("cost").forGetter(Ability::cost)
+                    AbilityCost.CODEC.fieldOf("cost").forGetter(Ability::cost),
+                    DefenseType.CODEC.optionalFieldOf("defenseType", DefenseType.DEFENCE).forGetter(Ability::defenseType)
             ).apply(builder, Ability::new)
     );
 }

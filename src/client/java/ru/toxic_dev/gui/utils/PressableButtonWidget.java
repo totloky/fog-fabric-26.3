@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
  * Custom button widget with press state debouncing.
  * Prevents rapid repeated presses by locking the button for 500ms after each press.
  */
-public class FrsButtonWidget extends Button {
+public class PressableButtonWidget extends Button {
     private boolean isPressed = false;
 
     /**
@@ -22,7 +22,7 @@ public class FrsButtonWidget extends Button {
      * @param message the text displayed on the button
      * @param onPress the callback executed when the button is pressed
      */
-    public FrsButtonWidget(int x, int y, int width, int height, Component message, OnPress onPress) {
+    public PressableButtonWidget(int x, int y, int width, int height, Component message, OnPress onPress) {
         super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
     }
 

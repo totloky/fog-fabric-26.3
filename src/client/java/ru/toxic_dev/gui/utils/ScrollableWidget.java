@@ -17,12 +17,12 @@ import java.util.List;
  * Abstract scrollable widget that manages a list of buttons with scrolling functionality.
  * Extends Minecraft's ScrollableWidget and adds custom button management and rendering.
  */
-public abstract class FrsScrollableWidget extends AbstractScrollArea {
+public abstract class ScrollableWidget extends AbstractScrollArea {
     private boolean scrollbarDragged;
     private static final Identifier ASSETS = Identifier.fromNamespaceAndPath("frs", "gui/textures/common_assets.png");
     private final List<Button> buttons = new ArrayList<>();
 
-    public FrsScrollableWidget(int x, int y, int width, int height, Component text) {
+    public ScrollableWidget(int x, int y, int width, int height, Component text) {
         //super(x, y, width, height, text, null);
         super(x, y, width, height, text, new ScrollbarSettings(null, null, null, 0, 122, 20, false));
     }
